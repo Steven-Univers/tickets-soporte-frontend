@@ -1,0 +1,19 @@
+{
+  "skills": {
+    "feature-sliced-design": {
+      "commit": "0707f9e409bffaec0a1e8ae7ed7e629b03b981c0",
+      "computedHash": "1e0cac31c1e579545f055b6585ada1a3d75ee5ed91052addc6e9a49ec63d674b",
+      "skillPath": "feature-sliced-design/SKILL.md",
+      "source": "feature-sliced/skills",
+      "sourceType": "github"
+    },
+    "vercel-react-best-practices": {
+      "commit": "18e8440f8e9eebe072fe1617bf19af957e942a97",
+      "computedHash": "5b2570ca07db182833ba721f0f2c4482370a91a2d4b494050c3388fb8efe6a05",
+      "skillPath": "skills/react-best-practices/SKILL.md",
+      "source": "vercel-labs/agent-skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}
