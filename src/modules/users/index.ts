@@ -1,1 +1,1 @@
-// Public API for the users module
+export { UserSettingsPage } from './page/UserSettingsPage'

@@ -1,14 +1,18 @@
 import {
   Button,
+  Dropdown,
   Field,
   FileDropzone,
   TextArea,
   TextField,
 } from '@/shared'
 import { useTicketForm } from '../hooks/useTicketForm'
+import { TICKET_PROBLEMA_TIPOS } from '../types/types'
+import { CORREO_MAX } from '../utils/sanitize'
 import { FormLogo } from './FormLogo'
 
 const DESCRIPCION_MAX = 2500
+const SIA1_FIELD_MAX = 2500
 
 export function TicketFormCard() {
   const { values, errors, submitting, setField, onSubmit } = useTicketForm()
@@ -34,7 +38,9 @@ export function TicketFormCard() {
 
       <form
         className="flex flex-col gap-2 sm:gap-3"
-        onSubmit={onSubmit}
+        onSubmit={(event) => {
+          void onSubmit(event)
+        }}
         noValidate
       >
         <Field label="Nombre" required error={errors.nombre}>
@@ -50,32 +56,37 @@ export function TicketFormCard() {
           />
         </Field>
 
-        <Field label="Fecha" required error={errors.fecha}>
+        <Field label="Correo electrónico" required error={errors.correo}>
           <TextField
-            name="fecha"
-            type="date"
-            value={values.fecha}
-            onChange={(event) => setField('fecha', event.target.value)}
-            onClick={(event) => {
-              const input = event.currentTarget as HTMLInputElement & {
-                showPicker?: () => void
-              }
-              input.showPicker?.()
-            }}
-            onFocus={(event) => {
-              const input = event.currentTarget as HTMLInputElement & {
-                showPicker?: () => void
-              }
-              input.showPicker?.()
-            }}
-            error={Boolean(errors.fecha)}
+            name="correo"
+            type="email"
+            inputMode="email"
+            placeholder="ejemplo@correo.com"
+            value={values.correo}
+            maxLength={CORREO_MAX}
+            autoComplete="email"
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
+            error={Boolean(errors.correo)}
+            onChange={(event) => setField('correo', event.target.value)}
+          />
+        </Field>
+
+        <Field label="Tipo de problema" required error={errors.tipo}>
+          <Dropdown
+            name="tipo"
+            value={values.tipo}
+            options={TICKET_PROBLEMA_TIPOS}
+            placeholder="Selecciona el tipo de problema"
+            error={Boolean(errors.tipo)}
+            onChange={(tipo) => setField('tipo', tipo)}
           />
         </Field>
 
         <Field
           label="Descripción del problema"
           required
-          labelClassName="uppercase"
           error={errors.descripcion}
           trailing={
             <span className="shrink-0 text-xs text-stone-400 tabular-nums">
@@ -94,6 +105,35 @@ export function TicketFormCard() {
             className="min-h-32 rounded-xl px-4 py-3.5 text-[15px] placeholder:text-stone-400 sm:min-h-26"
           />
         </Field>
+
+        {values.tipo === 'SIA 1' ? (
+          <>
+            <Field label="Accesos de RustDesk" optional>
+              <TextArea
+                name="accesosRustDesk"
+                placeholder="ID, contraseña u otros datos de acceso."
+                value={values.accesosRustDesk}
+                maxLength={SIA1_FIELD_MAX}
+                onChange={(event) =>
+                  setField('accesosRustDesk', event.target.value)
+                }
+                className="min-h-24 rounded-xl px-4 py-3.5 text-[15px] placeholder:text-stone-400"
+              />
+            </Field>
+
+            <Field label="Código de error de SIA" optional>
+              <TextField
+                name="codigoErrorSia"
+                placeholder="Ej. ERR-1042"
+                value={values.codigoErrorSia}
+                maxLength={SIA1_FIELD_MAX}
+                onChange={(event) =>
+                  setField('codigoErrorSia', event.target.value)
+                }
+              />
+            </Field>
+          </>
+        ) : null}
 
         <Field label="Capturas de pantalla" optional>
           <FileDropzone

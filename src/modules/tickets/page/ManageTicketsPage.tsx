@@ -1,127 +1,84 @@
-import { useMemo, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useEffect, useRef, useState } from 'react'
 import type { VisibilityState } from '@tanstack/react-table'
 import { TicketsDataTable } from '../components/TicketsDataTable'
-import { TicketsHeader } from '../components/TicketsHeader'
-import { TicketsSidebar } from '../components/TicketsSidebar'
+import { ticketColumns } from '../components/ticketColumns'
 import { TicketsToolbar } from '../components/TicketsToolbar'
-import { MOCK_TICKETS } from '../mockTickets'
-import type { ManagedTicket, TicketColumnFilters, TicketSearchColumn } from '../types/types'
+import { useFilteredTickets } from '../hooks/useOffThreadWork'
+import {
+  useEnsureTicketsData,
+  useManagedTickets,
+  useTicketBitacoras,
+} from '../ticketsQueries'
+import {
+  type TicketColumnFilters,
+  type TicketSearchColumn,
+} from '../types/types'
 import { sanitizeBusqueda } from '../utils/sanitize'
+import { showGestionErrorAlert } from '../utils/submitAlerts'
 
 const EMPTY_FILTERS: TicketColumnFilters = {
-  estado: '',
-  prioridad: '',
-  area: '',
-  asignado: '',
-}
-
-function matchesSearch(ticket: ManagedTicket, column: TicketSearchColumn, text: string) {
-  const query = text.trim().toLocaleLowerCase('es-MX')
-  if (!query) return true
-
-  const value =
-    column === 'all'
-      ? [
-          ticket.numero,
-          ticket.solicitante,
-          ticket.correo,
-          ticket.telefono,
-          ticket.descripcion,
-          ticket.area,
-          ticket.asignado,
-          ticket.estado,
-          ticket.prioridad,
-          ticket.fecha,
-        ].join(' ')
-      : ticket[column]
-
-  return value.toLocaleLowerCase('es-MX').includes(query)
+  fecha: [],
+  tipo: [],
+  estado: [],
 }
 
 export function ManageTicketsPage() {
-  const navigate = useNavigate()
-  const [collapsed, setCollapsed] = useState(false)
+  const managedTickets = useManagedTickets()
+  const bitacoras = useTicketBitacoras()
+  const { loading, error } = useEnsureTicketsData({
+    tickets: true,
+    bitacoras: true,
+  })
   const [searchText, setSearchText] = useState('')
   const [searchColumn, setSearchColumn] = useState<TicketSearchColumn>('all')
   const [filters, setFilters] = useState<TicketColumnFilters>(EMPTY_FILTERS)
   const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({})
+  const shownError = useRef<string | undefined>(undefined)
+  const filtered = useFilteredTickets({
+    tickets: managedTickets,
+    bitacoras,
+    searchText,
+    searchColumn,
+    filters,
+  })
 
-  const tickets = useMemo(() => {
-    return MOCK_TICKETS.filter((ticket) => {
-      if (!matchesSearch(ticket, searchColumn, searchText)) return false
-      if (filters.estado && ticket.estado !== filters.estado) return false
-      if (filters.prioridad && ticket.prioridad !== filters.prioridad) return false
-      if (
-        filters.area.trim() &&
-        !ticket.area
-          .toLocaleLowerCase('es-MX')
-          .includes(filters.area.trim().toLocaleLowerCase('es-MX'))
-      ) {
-        return false
-      }
-      if (
-        filters.asignado.trim() &&
-        !ticket.asignado
-          .toLocaleLowerCase('es-MX')
-          .includes(filters.asignado.trim().toLocaleLowerCase('es-MX'))
-      ) {
-        return false
-      }
-      return true
-    })
-  }, [filters, searchColumn, searchText])
+  useEffect(() => {
+    if (!error) {
+      shownError.current = undefined
+      return
+    }
+    if (shownError.current === error) return
+    shownError.current = error
+    showGestionErrorAlert(error)
+  }, [error])
 
   return (
-    <div className="flex h-dvh w-full overflow-hidden bg-white">
-      <TicketsSidebar
-        collapsed={collapsed}
-        onToggle={() => setCollapsed((current) => !current)}
-      />
-
-      <div className="flex min-w-0 flex-1 flex-col">
-        <TicketsHeader />
-        <main className="flex min-h-0 w-full flex-1 flex-col overflow-hidden pt-2 pr-6 pb-4 pl-6">
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+      <main className="flex min-h-0 w-full flex-1 flex-col overflow-hidden pt-2 pr-6 pb-4 pl-6">
           <TicketsToolbar
             searchText={searchText}
             searchColumn={searchColumn}
             filters={filters}
-            columnVisibility={columnVisibility}
+            columnOptions={filtered.result.columnOptions}
             onSearchText={(value) => setSearchText(sanitizeBusqueda(value))}
             onSearchColumn={setSearchColumn}
-            onFilters={(next) =>
-              setFilters({
-                estado: next.estado,
-                prioridad: next.prioridad,
-                area: sanitizeBusqueda(next.area),
-                asignado: sanitizeBusqueda(next.asignado),
-              })
-            }
+            onFilters={setFilters}
             onClearFilters={() => {
               setSearchText('')
               setSearchColumn('all')
               setFilters(EMPTY_FILTERS)
             }}
-            onToggleColumn={(id) =>
-              setColumnVisibility((current) => ({
-                ...current,
-                [id]: current[id] === false,
-              }))
-            }
-            onResetColumns={() => setColumnVisibility({})}
-            onCreate={() => {
-              void navigate('/')
-            }}
           />
           <div className="mt-3 flex min-h-0 flex-1 flex-col">
             <TicketsDataTable
-              data={tickets}
+              data={filtered.result.rows}
+              columns={ticketColumns}
               columnVisibility={columnVisibility}
               onColumnVisibilityChange={setColumnVisibility}
+              isLoading={loading || (filtered.pending && filtered.result.rows.length === 0)}
             />
           </div>
-        </main>
-      </div>
+      </main>
     </div>
   )
 }

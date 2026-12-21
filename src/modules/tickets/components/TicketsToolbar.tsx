@@ -1,51 +1,43 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
-import {
-  Bookmark,
-  Bolt,
-  ChevronDown,
-  Columns3,
-  Pencil,
-  Plus,
-  RotateCcw,
-  Search,
-  X,
-} from 'lucide-react'
-import type { TicketColumnFilters, TicketSearchColumn } from '../types/types'
-import { TICKET_COLUMN_OPTIONS } from './ticketColumns'
+import { ChevronDown, Columns2, RotateCcw, Search, X } from 'lucide-react'
+import type {
+  TicketColumnFilters,
+  TicketFilterField,
+  TicketSearchColumn,
+} from '../types/types'
+import { GESTION_ESTADO_TONE, isGestionEstado } from '../utils/gestionEstadoTone'
 
 const SEARCH_COLUMNS: Array<{ value: TicketSearchColumn; label: string }> = [
   { value: 'all', label: 'Todo' },
-  { value: 'numero', label: 'N° Ticket' },
-  { value: 'solicitante', label: 'Solicitante' },
-  { value: 'correo', label: 'Correo' },
-  { value: 'descripcion', label: 'Descripción' },
-  { value: 'area', label: 'Área' },
-  { value: 'asignado', label: 'Asignado' },
+  { value: 'nombre', label: 'Nombre' },
+]
+
+const FILTER_FIELDS: Array<{ value: TicketFilterField; label: string }> = [
+  { value: 'tipo', label: 'Tipo' },
+  { value: 'fecha', label: 'Fecha' },
+  { value: 'estado', label: 'Estado' },
 ]
 
 const EMPTY_FILTERS: TicketColumnFilters = {
-  estado: '',
-  prioridad: '',
-  area: '',
-  asignado: '',
+  fecha: [],
+  tipo: [],
+  estado: [],
 }
+
+type ColumnOptions = Record<TicketFilterField, string[]>
 
 type TicketsToolbarProps = {
   searchText: string
   searchColumn: TicketSearchColumn
   filters: TicketColumnFilters
-  columnVisibility: Record<string, boolean>
+  columnOptions: ColumnOptions
   onSearchText: (value: string) => void
   onSearchColumn: (value: TicketSearchColumn) => void
   onFilters: (filters: TicketColumnFilters) => void
   onClearFilters: () => void
-  onToggleColumn: (id: string) => void
-  onResetColumns: () => void
-  onCreate: () => void
 }
 
-const toolbarButton =
-  'flex h-10.5 shrink-0 cursor-pointer items-center gap-2 rounded-2xl border border-gray-200 px-5 text-sm font-medium tracking-wide text-black transition-all duration-200 outline-none select-none hover:border-amber-500 hover:bg-amber-50'
+const fieldLabel = 'ml-1 text-sm font-medium text-slate-500'
 
 function useOutsideClose(
   open: boolean,
@@ -68,24 +60,34 @@ function Menu({
   trigger,
   children,
   align = 'start',
+  block = false,
+  fill = false,
+  menuClassName = '',
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
   trigger: ReactNode
   children: ReactNode
   align?: 'start' | 'end'
+  block?: boolean
+  fill?: boolean
+  menuClassName?: string
 }) {
   const ref = useRef<HTMLDivElement>(null)
   useOutsideClose(open, ref, () => onOpenChange(false))
 
   return (
-    <div ref={ref} className="relative shrink-0">
-      <div onClick={() => onOpenChange(!open)}>{trigger}</div>
+    <div ref={ref} className={block ? 'relative w-full' : `relative shrink-0 ${fill ? 'h-full' : ''}`}>
+      <div className={fill ? 'h-full' : undefined} onClick={() => onOpenChange(!open)}>
+        {trigger}
+      </div>
       {open ? (
         <div
-          className={`absolute top-[calc(100%+6px)] z-50 min-w-40 rounded-xl border border-gray-100 bg-white p-1 shadow-lg ${
-            align === 'end' ? 'right-0' : 'left-0'
-          }`}
+          className={`absolute top-[calc(100%+6px)] z-50 rounded-xl border border-gray-100 bg-white p-1 shadow-lg ${
+            block
+              ? 'right-0 left-0'
+              : `min-w-40 ${align === 'end' ? 'right-0' : 'left-0'}`
+          } ${menuClassName}`}
           onClick={(event) => event.stopPropagation()}
         >
           {children}
@@ -99,26 +101,31 @@ export function TicketsToolbar({
   searchText,
   searchColumn,
   filters,
-  columnVisibility,
+  columnOptions,
   onSearchText,
   onSearchColumn,
   onFilters,
   onClearFilters,
-  onToggleColumn,
-  onResetColumns,
-  onCreate,
 }: TicketsToolbarProps) {
   const searchId = useId()
+  const optionSearchId = useId()
   const [columnMenu, setColumnMenu] = useState(false)
-  const [presetMenu, setPresetMenu] = useState(false)
-  const [editMenu, setEditMenu] = useState(false)
+  const [queryFocused, setQueryFocused] = useState(false)
   const [filterOpen, setFilterOpen] = useState(false)
+  const [fieldMenu, setFieldMenu] = useState(false)
+  const [activeField, setActiveField] = useState<TicketFilterField>('tipo')
+  const [optionQuery, setOptionQuery] = useState('')
   const [draft, setDraft] = useState<TicketColumnFilters>(filters)
   const searchRef = useRef<HTMLInputElement>(null)
 
   const columnLabel =
-    SEARCH_COLUMNS.find((column) => column.value === searchColumn)?.label ??
-    'Todo'
+    SEARCH_COLUMNS.find((column) => column.value === searchColumn)?.label ?? 'Todo'
+  const activeFieldLabel =
+    FILTER_FIELDS.find((field) => field.value === activeField)?.label ?? 'Tipo'
+
+  const visibleOptions = columnOptions[activeField].filter((option) =>
+    option.toLocaleLowerCase('es-MX').includes(optionQuery.trim().toLocaleLowerCase('es-MX')),
+  )
 
   const chips: Array<{ id: string; label: string; onRemove: () => void }> = []
   if (searchText.trim()) {
@@ -128,58 +135,75 @@ export function TicketsToolbar({
       onRemove: () => onSearchText(''),
     })
   }
-  if (filters.estado) {
-    chips.push({
-      id: 'estado',
-      label: `Estado: ${filters.estado}`,
-      onRemove: () => onFilters({ ...filters, estado: '' }),
+  for (const field of FILTER_FIELDS) {
+    for (const value of filters[field.value]) {
+      chips.push({
+        id: `${field.value}-${value}`,
+        label: `${field.label}: ${value}`,
+        onRemove: () =>
+          onFilters({
+            ...filters,
+            [field.value]: filters[field.value].filter((item) => item !== value),
+          }),
+      })
+    }
+  }
+
+  function openFilters() {
+    setDraft(filters)
+    setActiveField('tipo')
+    setOptionQuery('')
+    setFieldMenu(false)
+    setFilterOpen(true)
+  }
+
+  function toggleOption(value: string) {
+    setDraft((current) => {
+      const selected = current[activeField]
+      const next = selected.includes(value)
+        ? selected.filter((item) => item !== value)
+        : [...selected, value]
+      return { ...current, [activeField]: next }
     })
   }
-  if (filters.prioridad) {
-    chips.push({
-      id: 'prioridad',
-      label: `Prioridad: ${filters.prioridad}`,
-      onRemove: () => onFilters({ ...filters, prioridad: '' }),
-    })
-  }
-  if (filters.area.trim()) {
-    chips.push({
-      id: 'area',
-      label: `Área: ${filters.area}`,
-      onRemove: () => onFilters({ ...filters, area: '' }),
-    })
-  }
-  if (filters.asignado.trim()) {
-    chips.push({
-      id: 'asignado',
-      label: `Asignado: ${filters.asignado}`,
-      onRemove: () => onFilters({ ...filters, asignado: '' }),
-    })
-  }
+
+  const searchTriggerClass = `relative z-10 -my-0.5 -ml-0.5 mr-1 flex h-[calc(100%+4px)] cursor-pointer items-center gap-1.5 rounded-l-full rounded-r-2xl border-2 pr-3 pl-4 text-sm font-medium text-slate-800 outline-none transition-colors ${
+    columnMenu
+      ? 'border-amber-200 bg-amber-50'
+      : 'border-transparent hover:border-amber-500 hover:bg-amber-50 focus-visible:border-amber-500 focus-visible:bg-amber-50'
+  }`
 
   return (
     <>
-      <div className="flex w-full flex-wrap items-end gap-3 border-b border-gray-100 bg-white p-4">
-        <button type="button" onClick={onCreate} className={toolbarButton}>
-          <Plus className="h-4 w-4 text-amber-500" />
-          <span>Nuevo</span>
+      <div className="relative z-20 flex w-full flex-wrap items-end gap-4 bg-white py-2">
+        <button
+          type="button"
+          onClick={openFilters}
+          className="mb-px flex h-11 shrink-0 cursor-pointer items-center gap-2 self-end rounded-full border border-gray-200 bg-white px-5 text-sm font-medium text-slate-800 shadow-2xs transition-all duration-200 outline-none hover:border-amber-500 hover:bg-amber-50"
+        >
+          <Columns2 className="h-4 w-4 text-slate-600" />
+          <span>Por Columna</span>
         </button>
 
-        <div className="flex min-w-64 flex-1 flex-col gap-1">
-          <span className="ml-1 text-[11px] font-bold text-gray-700">Buscador</span>
-          <div className="flex h-10.5 w-full items-center overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-2xs transition-all duration-200 focus-within:border-amber-500 focus-within:ring-2 focus-within:ring-amber-500">
+        <div className="flex min-w-72 flex-[1.4] flex-col gap-1.5">
+          <span className={fieldLabel}>Buscador</span>
+          <div
+            className={`flex h-11 w-full items-stretch rounded-full border-2 bg-white shadow-2xs transition-colors ${
+              columnMenu
+                ? 'border-gray-200'
+                : queryFocused
+                  ? 'border-amber-500'
+                  : 'border-gray-200 focus-within:border-amber-500'
+            }`}
+          >
             <Menu
               open={columnMenu}
               onOpenChange={setColumnMenu}
+              fill
               trigger={
-                <button
-                  type="button"
-                  className={`flex h-full cursor-pointer items-center gap-1 rounded-l-2xl bg-gray-50 px-3 text-xs font-semibold text-gray-600 outline-none hover:bg-amber-50 ${
-                    searchColumn !== 'all' ? 'bg-amber-50' : ''
-                  }`}
-                >
-                  <span className="max-w-20 truncate">{columnLabel}</span>
-                  <ChevronDown className="h-3 w-3 text-gray-500" />
+                <button type="button" className={searchTriggerClass}>
+                  <span className="max-w-24 truncate">{columnLabel}</span>
+                  <ChevronDown className="h-3.5 w-3.5 text-slate-500" />
                 </button>
               }
             >
@@ -187,7 +211,7 @@ export function TicketsToolbar({
                 <button
                   key={column.value}
                   type="button"
-                  className="w-full cursor-pointer rounded-lg px-3 py-2 text-left text-xs font-medium text-gray-700 hover:bg-amber-50 hover:text-amber-500"
+                  className="w-full cursor-pointer rounded-lg px-3 py-2 text-left text-sm font-medium text-gray-700 hover:bg-amber-50 hover:text-amber-500"
                   onClick={() => {
                     onSearchColumn(column.value)
                     setColumnMenu(false)
@@ -199,8 +223,10 @@ export function TicketsToolbar({
               ))}
             </Menu>
 
-            <label htmlFor={searchId} className="flex h-full flex-1 items-center gap-2 px-3">
-              <Search className="h-4 w-4 shrink-0 text-gray-400" />
+            <span className="h-5 w-px shrink-0 self-center bg-gray-200" aria-hidden="true" />
+
+            <label htmlFor={searchId} className="flex h-full min-w-0 flex-1 items-center gap-2 px-3">
+              <Search className="h-4 w-4 shrink-0 text-slate-400" />
               <input
                 id={searchId}
                 ref={searchRef}
@@ -209,216 +235,225 @@ export function TicketsToolbar({
                 onChange={(event) => onSearchText(event.target.value)}
                 placeholder="Escribe para buscar..."
                 maxLength={80}
-                className="w-full border-none bg-transparent p-0 text-xs text-gray-800 outline-none placeholder:text-gray-400"
+                onFocus={() => setQueryFocused(true)}
+                onBlur={() => setQueryFocused(false)}
+                className="w-full border-none bg-transparent p-0 text-sm text-slate-800 outline-none placeholder:text-slate-400"
               />
             </label>
           </div>
         </div>
 
-        <button
-          type="button"
-          onClick={() => {
-            setDraft(filters)
-            setFilterOpen(true)
-          }}
-          className="flex h-10.5 shrink-0 cursor-pointer items-center gap-2 rounded-2xl border border-gray-200 px-4 text-xs font-semibold text-gray-800 shadow-2xs transition-all duration-200 outline-none hover:border-amber-500 hover:bg-amber-50"
-        >
-          <Columns3 className="h-4 w-4 text-gray-600" />
-          <span>Por Columna</span>
-        </button>
-
-        <div className="flex min-w-56 flex-1 flex-col gap-1">
-          <span className="ml-1 text-[11px] font-bold text-gray-700">
-            Filtros Activos
-          </span>
-          <div className="flex min-h-10.5 w-full flex-wrap items-center gap-1.5 overflow-x-auto rounded-2xl border border-gray-200 bg-white p-1.5 shadow-2xs">
-            {chips.length === 0 ? (
-              <span className="px-2 text-xs font-medium text-gray-400 select-none">
-                Sin filtros aplicados
-              </span>
-            ) : (
-              <>
-                {chips.map((chip) => (
-                  <button
-                    key={chip.id}
-                    type="button"
-                    onClick={chip.onRemove}
-                    className="group flex cursor-pointer items-center gap-1.5 rounded-xl border border-gray-200 bg-white px-2.5 py-1 text-xs font-medium text-gray-700 shadow-2xs transition-all duration-150 hover:border-red-400 hover:bg-red-50 hover:text-red-600"
-                  >
-                    <span>{chip.label}</span>
-                    <X className="h-3 w-3 text-gray-400 group-hover:text-red-500" />
-                  </button>
-                ))}
-                <button
-                  type="button"
-                  onClick={onClearFilters}
-                  className="ml-auto inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-xl border border-red-200 bg-red-50 px-2 py-1 text-xs font-semibold text-red-600 hover:bg-red-100"
-                >
-                  <RotateCcw className="h-3 w-3" />
-                  <span>Limpiar todo</span>
-                </button>
-              </>
-            )}
-          </div>
-        </div>
-
-        <Menu
-          open={editMenu}
-          onOpenChange={setEditMenu}
-          align="end"
-          trigger={
-            <button type="button" className={`${toolbarButton} font-semibold shadow-sm`}>
-              <Pencil className="h-4 w-4 text-amber-500" />
-              <span>Editar tabla</span>
-            </button>
-          }
-        >
-          <p className="px-3 py-2 text-xs font-semibold text-gray-500">Columnas</p>
-          {TICKET_COLUMN_OPTIONS.map((column) => (
-            <label
-              key={column.id}
-              className="flex cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-sm text-gray-700 hover:bg-amber-50"
-            >
-              <input
-                type="checkbox"
-                checked={columnVisibility[column.id] !== false}
-                onChange={() => onToggleColumn(column.id)}
-                className="accent-amber-500"
-              />
-              {column.label}
-            </label>
-          ))}
-        </Menu>
-
-        <Menu
-          open={presetMenu}
-          onOpenChange={setPresetMenu}
-          align="end"
-          trigger={
-            <button type="button" className={toolbarButton}>
-              <Bookmark className="h-4 w-4 shrink-0 text-amber-500" />
-              <span className="truncate">
-                Preset: <strong className="font-semibold">Default</strong>
-              </span>
-              <ChevronDown className="ml-auto h-4 w-4 text-gray-800" />
-            </button>
-          }
-        >
-          <button
-            type="button"
-            className="flex w-full cursor-pointer items-center gap-2.5 rounded-xl bg-amber-50/70 px-3.5 py-2.5 text-left text-sm font-semibold text-black hover:bg-amber-50"
-            onClick={() => {
-              onResetColumns()
-              setPresetMenu(false)
-            }}
+        <div className="flex min-w-64 flex-1 flex-col gap-1.5">
+          <span className={fieldLabel}>Filtros Activos</span>
+          <div
+            className={`flex w-full gap-2 rounded-full border border-gray-200 bg-white px-3 shadow-2xs ${
+              chips.length === 0 ? 'h-11 items-center' : 'items-start py-1.5'
+            }`}
           >
-            <Bolt className="h-4 w-4 text-amber-500" />
-            Default
-          </button>
-        </Menu>
+            <div
+              className={`flex min-w-0 flex-1 gap-1.5 ${
+                chips.length === 0
+                  ? 'items-center'
+                  : 'max-h-[calc(2*1.75rem+0.375rem)] flex-wrap content-start overflow-y-auto'
+              }`}
+            >
+              {chips.length === 0 ? (
+                <span className="text-sm font-medium text-slate-400 select-none">
+                  Sin filtros aplicados
+                </span>
+              ) : (
+                chips.map((chip) => {
+                  const estadoValue = chip.id.startsWith('estado-')
+                    ? chip.id.slice('estado-'.length)
+                    : ''
+                  const estadoTone = isGestionEstado(estadoValue)
+                    ? GESTION_ESTADO_TONE[estadoValue]
+                    : null
+
+                  return (
+                    <button
+                      key={chip.id}
+                      type="button"
+                      onClick={chip.onRemove}
+                      className={`group flex h-7 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-2.5 text-xs font-medium transition-all duration-150 ${
+                        estadoTone
+                          ? estadoTone.chip
+                          : 'border-gray-200 bg-white text-slate-700 hover:border-red-400 hover:bg-red-50 hover:text-red-600'
+                      }`}
+                    >
+                      <span>{chip.label}</span>
+                      <X
+                        className={`h-3 w-3 ${
+                          estadoTone
+                            ? 'opacity-70 group-hover:opacity-100'
+                            : 'text-slate-400 group-hover:text-red-500'
+                        }`}
+                      />
+                    </button>
+                  )
+                })
+              )}
+            </div>
+            {chips.length > 0 ? (
+              <button
+                type="button"
+                onClick={onClearFilters}
+                className="inline-flex h-7 shrink-0 cursor-pointer items-center gap-1 rounded-full border border-red-200 bg-red-50 px-2.5 text-xs font-semibold text-red-600 hover:bg-red-100"
+              >
+                <RotateCcw className="h-3 w-3" />
+                <span>Limpiar todo</span>
+              </button>
+            ) : null}
+          </div>
+        </div>
       </div>
 
       {filterOpen ? (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 px-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 px-4 py-4">
           <form
-            className="w-full max-w-md rounded-2xl bg-white p-5 shadow-xl"
+            className="flex max-h-[min(40rem,calc(100dvh-2rem))] w-full max-w-lg flex-col overflow-hidden rounded-3xl bg-white p-6 shadow-xl"
             onSubmit={(event) => {
               event.preventDefault()
               onFilters(draft)
               setFilterOpen(false)
             }}
           >
-            <div className="mb-4 flex items-center justify-between">
-              <h2 className="text-base font-semibold text-gray-800">Por columna</h2>
+            <div className="mb-5 flex shrink-0 items-center justify-between gap-3">
+              <h2 className="flex items-center gap-2 text-lg font-semibold text-slate-900">
+                <Columns2 className="h-5 w-5 text-amber-500" />
+                Filtrar por Columna Específica
+              </h2>
               <button
                 type="button"
                 aria-label="Cerrar"
                 onClick={() => setFilterOpen(false)}
-                className="rounded-lg p-1 text-gray-500 hover:bg-gray-100"
+                className="rounded-lg p-1 text-slate-500 hover:bg-gray-100"
               >
-                <X className="h-4 w-4" />
+                <X className="h-5 w-5" />
               </button>
             </div>
 
-            <div className="grid gap-3">
-              <label className="grid gap-1 text-xs font-semibold text-gray-700">
-                Estado
-                <select
-                  value={draft.estado}
-                  onChange={(event) =>
-                    setDraft((current) => ({ ...current, estado: event.target.value }))
+            <div className="grid min-h-0 flex-1 gap-4">
+              <div className="grid gap-2">
+                <span className="text-sm font-semibold text-slate-800">Selecciona Columna</span>
+                <Menu
+                  open={fieldMenu}
+                  onOpenChange={setFieldMenu}
+                  block
+                  trigger={
+                    <button
+                      type="button"
+                      className={`flex h-12 w-full cursor-pointer items-center justify-between rounded-2xl border px-4 text-sm font-medium text-slate-800 outline-none transition-colors ${
+                        fieldMenu
+                          ? 'border-amber-500 bg-amber-50'
+                          : 'border-gray-200 bg-white hover:border-amber-500 hover:bg-amber-50'
+                      }`}
+                    >
+                      <span>{activeFieldLabel}</span>
+                      <ChevronDown className="h-4 w-4 text-slate-600" />
+                    </button>
                   }
-                  className="h-10 rounded-xl border border-gray-200 px-3 text-sm font-medium text-gray-800 outline-none focus:border-amber-500"
                 >
-                  <option value="">Todos</option>
-                  <option value="Abierto">Abierto</option>
-                  <option value="En progreso">En progreso</option>
-                  <option value="Cerrado">Cerrado</option>
-                </select>
+                  {FILTER_FIELDS.map((field) => (
+                    <button
+                      key={field.value}
+                      type="button"
+                      className="w-full cursor-pointer rounded-lg px-3 py-2 text-left text-sm font-medium text-gray-700 hover:bg-amber-50 hover:text-amber-500"
+                      onClick={() => {
+                        setActiveField(field.value)
+                        setOptionQuery('')
+                        setFieldMenu(false)
+                      }}
+                    >
+                      {field.label}
+                    </button>
+                  ))}
+                </Menu>
+              </div>
+
+              <label className="grid gap-2 text-sm font-semibold text-slate-800" htmlFor={optionSearchId}>
+                Valor a filtrar / Buscar
+                <span className="flex h-11 items-center gap-2 rounded-full border border-gray-200 bg-white px-4 font-normal">
+                  <Search className="h-4 w-4 shrink-0 text-slate-400" />
+                  <input
+                    id={optionSearchId}
+                    type="text"
+                    value={optionQuery}
+                    onChange={(event) => setOptionQuery(event.target.value)}
+                    placeholder="Escribe para buscar entre opciones..."
+                    className="w-full border-none bg-transparent p-0 text-sm font-normal text-slate-800 outline-none placeholder:text-slate-400"
+                  />
+                </span>
               </label>
-              <label className="grid gap-1 text-xs font-semibold text-gray-700">
-                Prioridad
-                <select
-                  value={draft.prioridad}
-                  onChange={(event) =>
-                    setDraft((current) => ({
-                      ...current,
-                      prioridad: event.target.value,
-                    }))
-                  }
-                  className="h-10 rounded-xl border border-gray-200 px-3 text-sm font-medium text-gray-800 outline-none focus:border-amber-500"
-                >
-                  <option value="">Todas</option>
-                  <option value="Alta">Alta</option>
-                  <option value="Media">Media</option>
-                  <option value="Baja">Baja</option>
-                </select>
-              </label>
-              <label className="grid gap-1 text-xs font-semibold text-gray-700">
-                Área
-                <input
-                  value={draft.area}
-                  maxLength={40}
-                  onChange={(event) =>
-                    setDraft((current) => ({ ...current, area: event.target.value }))
-                  }
-                  className="h-10 rounded-xl border border-gray-200 px-3 text-sm font-medium text-gray-800 outline-none focus:border-amber-500"
-                />
-              </label>
-              <label className="grid gap-1 text-xs font-semibold text-gray-700">
-                Asignado
-                <input
-                  value={draft.asignado}
-                  maxLength={40}
-                  onChange={(event) =>
-                    setDraft((current) => ({
-                      ...current,
-                      asignado: event.target.value,
-                    }))
-                  }
-                  className="h-10 rounded-xl border border-gray-200 px-3 text-sm font-medium text-gray-800 outline-none focus:border-amber-500"
-                />
-              </label>
+
+              <div className="grid min-h-0 gap-2">
+                <p className="text-xs font-semibold tracking-wide text-slate-400 uppercase">
+                  Opciones disponibles ({visibleOptions.length})
+                </p>
+                <div className="flex max-h-44 min-h-24 flex-wrap content-start gap-2 overflow-y-auto overscroll-contain rounded-2xl border border-gray-200 bg-slate-50/70 p-3">
+                  {visibleOptions.length === 0 ? (
+                    <p className="w-full py-5 text-center text-sm text-slate-400">
+                      No se encontraron coincidentes
+                    </p>
+                  ) : (
+                    visibleOptions.map((option) => {
+                      const selected = draft[activeField].includes(option)
+                      const estadoTone =
+                        activeField === 'estado' && isGestionEstado(option)
+                          ? GESTION_ESTADO_TONE[option]
+                          : null
+                      return (
+                        <button
+                          key={option}
+                          type="button"
+                          aria-pressed={selected}
+                          onClick={() => toggleOption(option)}
+                          className={`cursor-pointer rounded-full border px-3 py-1.5 text-sm font-medium transition-colors ${
+                            selected
+                              ? estadoTone
+                                ? estadoTone.optionSelected
+                                : 'border-amber-500 bg-amber-500 text-white'
+                              : estadoTone
+                                ? estadoTone.option
+                                : 'border-gray-200 bg-white text-slate-700 hover:border-amber-300'
+                          }`}
+                        >
+                          {option}
+                        </button>
+                      )
+                    })
+                  )}
+                </div>
+              </div>
             </div>
 
-            <div className="mt-5 flex justify-end gap-2">
+            <div className="mt-6 flex shrink-0 items-center justify-between gap-3">
               <button
                 type="button"
                 onClick={() => {
                   setDraft(EMPTY_FILTERS)
-                  onFilters(EMPTY_FILTERS)
-                  setFilterOpen(false)
+                  setOptionQuery('')
                 }}
-                className="h-10 rounded-xl border border-gray-200 px-4 text-sm font-medium text-gray-700 hover:bg-gray-50"
+                className="inline-flex cursor-pointer items-center gap-1.5 text-sm font-semibold text-red-500 hover:text-red-600"
               >
-                Limpiar
+                <RotateCcw className="h-4 w-4" />
+                Borrar Filtros
               </button>
-              <button
-                type="submit"
-                className="h-10 rounded-xl bg-amber-500 px-4 text-sm font-semibold text-white hover:bg-amber-600"
-              >
-                Aplicar
-              </button>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setFilterOpen(false)}
+                  className="h-10 cursor-pointer rounded-xl bg-rose-100 px-5 text-sm font-semibold text-rose-500 hover:bg-rose-200"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  className="h-10 cursor-pointer rounded-xl bg-emerald-200 px-5 text-sm font-semibold text-emerald-700 hover:bg-emerald-300"
+                >
+                  Aplicar
+                </button>
+              </div>
             </div>
           </form>
         </div>

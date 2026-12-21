@@ -1,3 +1,8 @@
 export { ReportTicketPage } from './page/ReportTicketPage'
 export { useTicketForm } from './hooks/useTicketForm'
-export type { TicketFormValues } from './types/types'
+export type {
+  TicketFormPayload,
+  TicketFormValues,
+  TicketProblemaTipo,
+} from './types/types'
+export { TICKET_PROBLEMA_TIPOS } from './types/types'

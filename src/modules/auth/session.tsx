@@ -1,43 +1,80 @@
 import {
-  createContext,
   useCallback,
-  useContext,
+  useEffect,
   useMemo,
   useState,
   type ReactNode,
 } from 'react'
 import { Navigate, Outlet, useLocation } from 'react-router-dom'
+import {
+  AUTH_SESSION_KEY,
+  clearApiCache,
+  clearStoredSession,
+  subscribeStoredSession,
+  writeStoredSession,
+} from '@/shared/api'
+import { AuthContext, type Session } from './authContext'
+import { USER_ROLES, type AuthUser, type UserRole } from './services/login'
+import { useAuthSession } from './useAuthSession'
 import { isValidCorreo, sanitizeCorreo } from './utils/sanitize'
 
-const STORAGE_KEY = 'tickets-soporte.session'
-
-type Session = {
-  correo: string
+function isUserRole(value: unknown): value is UserRole {
+  return USER_ROLES.includes(value as UserRole)
 }
 
-type AuthContextValue = {
-  session: Session | null
-  login: (correo: string) => void
+function readAuthUser(value: unknown): AuthUser | null {
+  if (typeof value !== 'object' || value === null) return null
+  const user = value as Record<string, unknown>
+  if (
+    typeof user.id !== 'number' ||
+    typeof user.nombreCompleto !== 'string' ||
+    typeof user.correo !== 'string' ||
+    !isUserRole(user.rol)
+  ) {
+    return null
+  }
+  const correo = sanitizeCorreo(user.correo).toLowerCase()
+  if (!isValidCorreo(correo)) return null
+  return {
+    id: user.id,
+    nombreCompleto: user.nombreCompleto,
+    correo,
+    rol: user.rol,
+  }
 }
-
-const AuthContext = createContext<AuthContextValue | null>(null)
 
 function readSession(): Session | null {
   try {
-    const raw = sessionStorage.getItem(STORAGE_KEY)
+    const raw = sessionStorage.getItem(AUTH_SESSION_KEY)
     if (!raw) return null
     const parsed: unknown = JSON.parse(raw)
+    if (typeof parsed !== 'object' || parsed === null) return null
+
+    const data = parsed as Record<string, unknown>
     if (
-      typeof parsed !== 'object' ||
-      parsed === null ||
-      !('correo' in parsed) ||
-      typeof parsed.correo !== 'string'
+      typeof data.correo !== 'string' ||
+      typeof data.accessToken !== 'string' ||
+      typeof data.refreshToken !== 'string' ||
+      typeof data.expiresIn !== 'number'
     ) {
       return null
     }
-    const correo = sanitizeCorreo(parsed.correo).toLowerCase()
-    if (!isValidCorreo(correo)) return null
-    return { correo }
+
+    const correo = sanitizeCorreo(data.correo).toLowerCase()
+    const accessToken = data.accessToken.trim()
+    const refreshToken = data.refreshToken.trim()
+    const usuario = readAuthUser(data.usuario)
+    if (!isValidCorreo(correo) || !accessToken || !refreshToken || !usuario) {
+      return null
+    }
+
+    return {
+      correo,
+      accessToken,
+      refreshToken,
+      expiresIn: data.expiresIn,
+      usuario,
+    }
   } catch {
     return null
   }
@@ -46,23 +83,37 @@ function readSession(): Session | null {
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(readSession)
 
-  const login = useCallback((correo: string) => {
-    const next = { correo: sanitizeCorreo(correo).toLowerCase() }
-    sessionStorage.setItem(STORAGE_KEY, JSON.stringify(next))
-    setSession(next)
+  useEffect(() => {
+    return subscribeStoredSession(() => {
+      setSession(readSession())
+    })
   }, [])
 
-  const value = useMemo(() => ({ session, login }), [session, login])
+  const login = useCallback((next: Session) => {
+    const correo = sanitizeCorreo(next.correo).toLowerCase()
+    const stored: Session = {
+      correo,
+      accessToken: next.accessToken,
+      refreshToken: next.refreshToken,
+      expiresIn: next.expiresIn,
+      usuario: {
+        ...next.usuario,
+        correo: sanitizeCorreo(next.usuario.correo).toLowerCase(),
+      },
+    }
+    writeStoredSession(stored)
+    setSession(stored)
+  }, [])
+
+  const logout = useCallback(() => {
+    clearStoredSession()
+    clearApiCache()
+    setSession(null)
+  }, [])
+
+  const value = useMemo(() => ({ session, login, logout }), [session, login, logout])
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
-}
-
-export function useAuthSession() {
-  const context = useContext(AuthContext)
-  if (!context) {
-    throw new Error('useAuthSession debe usarse dentro de AuthProvider')
-  }
-  return context
 }
 
 export function RequireAuth() {

@@ -1,37 +1,49 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   flexRender,
   getCoreRowModel,
   getPaginationRowModel,
   getSortedRowModel,
   useReactTable,
+  type ColumnDef,
   type SortingState,
   type VisibilityState,
 } from '@tanstack/react-table'
+import { useVirtualizer } from '@tanstack/react-virtual'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
-import type { ManagedTicket } from '../types/types'
+import { Skeleton } from '@/shared'
 import { defaultPageSizeMode, type PageSizeOption } from '../utils/pageSize'
 import { PageSizeDropdown } from './PageSizeDropdown'
-import { ticketColumns } from './ticketColumns'
 
-type TicketsDataTableProps = {
-  data: ManagedTicket[]
-  columnVisibility: VisibilityState
-  onColumnVisibilityChange: (visibility: VisibilityState) => void
+type TicketsDataTableProps<TData> = {
+  data: TData[]
+  // Cada columna tipa su propio valor (texto, estado o acciones).
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- unión de accessors
+  columns: ColumnDef<TData, any>[]
+  columnVisibility?: VisibilityState
+  onColumnVisibilityChange?: (visibility: VisibilityState) => void
   isLoading?: boolean
 }
 
-export function TicketsDataTable({
+const ROW_HEIGHT = 57
+const SKELETON_ROWS = 8
+
+export function TicketsDataTable<TData>({
   data,
-  columnVisibility,
+  columns,
+  columnVisibility: columnVisibilityProp,
   onColumnVisibilityChange,
   isLoading = false,
-}: TicketsDataTableProps) {
+}: TicketsDataTableProps<TData>) {
+  const [columnVisibilityState, setColumnVisibilityState] = useState<VisibilityState>({})
+  const columnVisibility = columnVisibilityProp ?? columnVisibilityState
+  const setColumnVisibility = onColumnVisibilityChange ?? setColumnVisibilityState
   const [sorting, setSorting] = useState<SortingState>([])
   const [pageIndex, setPageIndex] = useState(0)
   const [pageSizeMode, setPageSizeMode] = useState<PageSizeOption['id']>(() =>
     defaultPageSizeMode(data.length),
   )
+  const scrollRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     setPageSizeMode((current) => {
@@ -41,13 +53,17 @@ export function TicketsDataTable({
     setPageIndex(0)
   }, [data])
 
+  useEffect(() => {
+    scrollRef.current?.scrollTo({ top: 0 })
+  }, [pageIndex, pageSizeMode])
+
   const pageSize = pageSizeMode === 'all' ? Math.max(data.length, 1) : pageSizeMode
 
   // TanStack Table expone APIs que el React Compiler no puede memoizar.
   // eslint-disable-next-line react-hooks/incompatible-library -- useReactTable
   const table = useReactTable({
     data,
-    columns: ticketColumns,
+    columns,
     state: {
       sorting,
       columnVisibility,
@@ -64,7 +80,7 @@ export function TicketsDataTable({
     onColumnVisibilityChange: (updater) => {
       const next =
         typeof updater === 'function' ? updater(columnVisibility) : updater
-      onColumnVisibilityChange(next)
+      setColumnVisibility(next)
     },
     getCoreRowModel: getCoreRowModel(),
     getSortedRowModel: getSortedRowModel(),
@@ -75,16 +91,34 @@ export function TicketsDataTable({
     },
   })
 
+  const rows = table.getRowModel().rows
+  const rowVirtualizer = useVirtualizer({
+    count: isLoading ? 0 : rows.length,
+    getScrollElement: () => scrollRef.current,
+    estimateSize: () => ROW_HEIGHT,
+    overscan: 8,
+  })
+
   const totalRows = data.length
   const currentPage = table.getState().pagination.pageIndex + 1
   const totalPages = Math.max(table.getPageCount(), 1)
   const headers = table.getHeaderGroups()[0]?.headers ?? []
   const pages = pageList(currentPage, totalPages)
+  const virtualRows = rowVirtualizer.getVirtualItems()
+  const paddingTop = virtualRows[0]?.start ?? 0
+  const paddingBottom =
+    virtualRows.length > 0
+      ? rowVirtualizer.getTotalSize() - (virtualRows.at(-1)?.end ?? 0)
+      : 0
+  const columnCount = headers.length || 1
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-[0_10px_30px_rgba(28,25,23,0.08)]">
-      <div className="min-h-0 flex-1 overflow-auto">
-        <table className="w-max min-w-full border-separate border-spacing-0 text-left">
+    <div
+      className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-[0_10px_30px_rgba(28,25,23,0.08)]"
+      aria-busy={isLoading}
+    >
+      <div ref={scrollRef} className="min-h-0 flex-1 overflow-auto">
+        <table className="w-max min-w-full border-collapse text-left">
           <thead>
             <tr>
               {headers.map((header) => (
@@ -106,42 +140,67 @@ export function TicketsDataTable({
               ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-gray-100 bg-white">
+          <tbody className="bg-white">
             {isLoading ? (
+              Array.from({ length: SKELETON_ROWS }, (_, rowIndex) => (
+                <tr key={`skeleton-${rowIndex}`}>
+                  {Array.from({ length: columnCount }, (_, cellIndex) => (
+                    <td
+                      key={`skeleton-${rowIndex}-${cellIndex}`}
+                      className="border-b border-gray-200 px-6 py-4"
+                    >
+                      <Skeleton className="h-4 w-full max-w-40" />
+                    </td>
+                  ))}
+                </tr>
+              ))
+            ) : rows.length === 0 ? (
               <tr>
                 <td
-                  colSpan={headers.length || 1}
-                  className="py-10 text-center text-sm text-gray-400"
-                >
-                  Cargando registros...
-                </td>
-              </tr>
-            ) : table.getRowModel().rows.length === 0 ? (
-              <tr>
-                <td
-                  colSpan={headers.length || 1}
+                  colSpan={columnCount}
                   className="py-10 text-center text-sm text-gray-400"
                 >
                   No se encontraron resultados.
                 </td>
               </tr>
             ) : (
-              table.getRowModel().rows.map((row) => (
-                <tr
-                  key={row.id}
-                  className="transition-colors duration-150 hover:bg-gray-50/70"
-                >
-                  {row.getVisibleCells().map((cell) => (
-                    <td
-                      key={cell.id}
-                      style={{ width: cell.column.getSize() }}
-                      className="max-w-0 px-6 py-4 align-middle text-sm font-normal text-gray-700"
+              <>
+                {paddingTop > 0 ? (
+                  <tr>
+                    <td colSpan={columnCount} style={{ height: paddingTop, padding: 0, border: 0 }} />
+                  </tr>
+                ) : null}
+                {virtualRows.map((virtualRow) => {
+                  const row = rows[virtualRow.index]
+                  if (!row) return null
+                  return (
+                    <tr
+                      key={row.id}
+                      data-index={virtualRow.index}
+                      ref={rowVirtualizer.measureElement}
+                      className="transition-colors duration-150 hover:bg-gray-50/70"
                     >
-                      {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                    </td>
-                  ))}
-                </tr>
-              ))
+                      {row.getVisibleCells().map((cell) => (
+                        <td
+                          key={cell.id}
+                          style={{ width: cell.column.getSize() }}
+                          className="max-w-0 border-b border-gray-200 px-6 py-4 align-middle text-sm font-normal text-gray-700"
+                        >
+                          {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                        </td>
+                      ))}
+                    </tr>
+                  )
+                })}
+                {paddingBottom > 0 ? (
+                  <tr>
+                    <td
+                      colSpan={columnCount}
+                      style={{ height: paddingBottom, padding: 0, border: 0 }}
+                    />
+                  </tr>
+                ) : null}
+              </>
             )}
           </tbody>
         </table>

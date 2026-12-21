@@ -1,1 +1,2 @@
-// Composite UI blocks reused across pages
+export { AppHeader } from './app-header/AppHeader'
+export { Sidebar } from './app-sidebar/Sidebar'

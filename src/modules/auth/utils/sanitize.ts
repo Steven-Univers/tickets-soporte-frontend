@@ -1,5 +1,5 @@
 const CONTROL_AND_INVISIBLE =
-  /[\u0000-\u001F\u007F\u200B-\u200D\uFEFF\u202A-\u202E\u2066-\u2069]/g
+  /[\u0000-\u001F\u007F\u200B-\u200D\uFEFF\u202A-\u202E\u2066-\u2069]/g // eslint-disable-line no-control-regex
 
 export const CORREO_MAX = 254
 export const CONTRASENA_MAX = 128

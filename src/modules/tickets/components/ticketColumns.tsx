@@ -1,8 +1,11 @@
 import { createColumnHelper } from '@tanstack/react-table'
-import type { ManagedTicket } from '../types/types'
+import type { GestionTicketRow } from '../types/types'
 import { StatusBadge } from './StatusBadge'
+import { TicketActions } from './TicketActions'
 
-const columnHelper = createColumnHelper<ManagedTicket>()
+export type { GestionTicketRow }
+
+const columnHelper = createColumnHelper<GestionTicketRow>()
 
 const textCell = (value: string) => (
   <span className="block max-w-full truncate text-gray-500">{value}</span>
@@ -10,80 +13,60 @@ const textCell = (value: string) => (
 
 export const TICKET_COLUMN_OPTIONS = [
   { id: 'estado', label: 'Estado' },
-  { id: 'numero', label: 'N° Ticket' },
-  { id: 'solicitante', label: 'Solicitante' },
-  { id: 'correo', label: 'Correo' },
-  { id: 'telefono', label: 'Teléfono' },
   { id: 'fecha', label: 'Fecha' },
-  { id: 'prioridad', label: 'Prioridad' },
-  { id: 'area', label: 'Área' },
+  { id: 'nombre', label: 'Nombre' },
+  { id: 'tecnicoAsignado', label: 'Técnico asignado' },
+  { id: 'tipo', label: 'Tipo' },
   { id: 'descripcion', label: 'Descripción' },
-  { id: 'asignado', label: 'Asignado' },
+  { id: 'acciones', label: 'Acciones' },
 ] as const
 
 export const ticketColumns = [
   columnHelper.accessor('estado', {
     id: 'estado',
     header: 'Estado',
-    size: 160,
+    size: 170,
     cell: (info) => <StatusBadge status={info.getValue()} />,
   }),
-  columnHelper.accessor('numero', {
-    id: 'numero',
-    header: 'N° Ticket',
+  columnHelper.accessor('fecha', {
+    id: 'fecha',
+    header: 'Fecha',
     size: 150,
     cell: (info) => textCell(info.getValue()),
   }),
-  columnHelper.accessor('solicitante', {
-    id: 'solicitante',
-    header: 'Solicitante',
-    size: 190,
+  columnHelper.accessor('nombre', {
+    id: 'nombre',
+    header: 'Nombre',
+    size: 200,
     cell: (info) => (
       <span className="block max-w-full truncate font-medium text-gray-500">
         {info.getValue()}
       </span>
     ),
   }),
-  columnHelper.accessor('correo', {
-    id: 'correo',
-    header: 'Correo',
-    size: 230,
-    cell: (info) => textCell(info.getValue()),
+  columnHelper.accessor('tecnicoAsignado', {
+    id: 'tecnicoAsignado',
+    header: 'Técnico asignado',
+    size: 210,
+    cell: (info) => textCell(info.getValue()?.trim() || '-'),
   }),
-  columnHelper.accessor('telefono', {
-    id: 'telefono',
-    header: 'Teléfono',
+  columnHelper.accessor('tipo', {
+    id: 'tipo',
+    header: 'Tipo',
     size: 160,
-    cell: (info) => textCell(info.getValue() || '-'),
-  }),
-  columnHelper.accessor('fecha', {
-    id: 'fecha',
-    header: 'Fecha',
-    size: 140,
-    cell: (info) => textCell(info.getValue()),
-  }),
-  columnHelper.accessor('prioridad', {
-    id: 'prioridad',
-    header: 'Prioridad',
-    size: 140,
-    cell: (info) => textCell(info.getValue()),
-  }),
-  columnHelper.accessor('area', {
-    id: 'area',
-    header: 'Área',
-    size: 170,
     cell: (info) => textCell(info.getValue()),
   }),
   columnHelper.accessor('descripcion', {
     id: 'descripcion',
     header: 'Descripción',
-    size: 320,
+    size: 420,
     cell: (info) => textCell(info.getValue()),
   }),
-  columnHelper.accessor('asignado', {
-    id: 'asignado',
-    header: 'Asignado',
-    size: 180,
-    cell: (info) => textCell(info.getValue()),
+  columnHelper.display({
+    id: 'acciones',
+    header: 'Acciones',
+    size: 160,
+    enableSorting: false,
+    cell: (info) => <TicketActions id={info.row.original.id} />,
   }),
 ]

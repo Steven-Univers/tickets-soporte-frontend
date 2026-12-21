@@ -1,2 +1,3 @@
 export { default as App } from './App'
-export { AppRouter, routes } from './router'
+export { AppRouter } from './router'
+export { routes } from './router/routes'

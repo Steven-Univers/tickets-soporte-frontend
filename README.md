@@ -75,4 +75,9 @@ export default defineConfig([
   },
 ])
 
+
+
 ```
+
+
+Arquitectura Feature Based + FSD(Future Slice Desing)

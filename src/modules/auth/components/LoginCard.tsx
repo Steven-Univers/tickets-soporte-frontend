@@ -1,8 +1,10 @@
 import { useState, type FormEvent } from 'react'
+import { useMutation } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
 import logo from '@/assets/Woox-Logo.png'
-import { Field, TextField } from '@/shared'
-import { useAuthSession } from '../session'
+import { Field, getApiErrorMessage, showErrorToast, TextField } from '@/shared'
+import { loginRequest } from '../services/login'
+import { useAuthSession } from '../useAuthSession'
 import {
   CONTRASENA_MAX,
   CORREO_MAX,
@@ -19,12 +21,16 @@ type LoginErrors = {
 export function LoginCard() {
   const navigate = useNavigate()
   const { login } = useAuthSession()
+  const loginMutation = useMutation({ mutationFn: loginRequest })
   const [correo, setCorreo] = useState('')
   const [contrasena, setContrasena] = useState('')
   const [errors, setErrors] = useState<LoginErrors>({})
+  const submitting = loginMutation.isPending
+  const [submitError, setSubmitError] = useState<string>()
 
-  function onSubmit(event: FormEvent<HTMLFormElement>) {
+  async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (submitting) return
 
     const correoLimpio = sanitizeCorreo(correo).toLowerCase()
     const contrasenaLimpia = sanitizeContrasena(contrasena)
@@ -43,11 +49,31 @@ export function LoginCard() {
     setCorreo(correoLimpio)
     setContrasena(contrasenaLimpia)
     setErrors(nextErrors)
+    setSubmitError(undefined)
 
     if (nextErrors.correo || nextErrors.contrasena) return
 
-    login(correoLimpio)
-    void navigate('/gestion', { replace: true })
+    try {
+      const result = await loginMutation.mutateAsync({
+        correo: correoLimpio,
+        contrasena: contrasenaLimpia,
+      })
+      login({
+        correo: result.usuario.correo,
+        accessToken: result.accessToken,
+        refreshToken: result.refreshToken,
+        expiresIn: result.expiresIn,
+        usuario: result.usuario,
+      })
+      void navigate('/inicio', { replace: true })
+    } catch (error) {
+      const message = getApiErrorMessage(
+        error,
+        error instanceof Error ? error.message : 'No se pudo iniciar sesión',
+      )
+      setSubmitError(message)
+      showErrorToast(message)
+    }
   }
 
   return (
@@ -72,7 +98,13 @@ export function LoginCard() {
         </p>
       </header>
 
-      <form className="flex flex-col gap-5" onSubmit={onSubmit} noValidate>
+      <form
+        className="flex flex-col gap-5"
+        onSubmit={(event) => {
+          void onSubmit(event)
+        }}
+        noValidate
+      >
         <Field label="Correo" error={errors.correo}>
           <TextField
             name="correo"
@@ -91,6 +123,7 @@ export function LoginCard() {
             onChange={(event) => {
               setCorreo(sanitizeCorreo(event.target.value))
               setErrors((current) => ({ ...current, correo: undefined }))
+              setSubmitError(undefined)
             }}
           />
         </Field>
@@ -112,15 +145,23 @@ export function LoginCard() {
             onChange={(event) => {
               setContrasena(sanitizeContrasena(event.target.value))
               setErrors((current) => ({ ...current, contrasena: undefined }))
+              setSubmitError(undefined)
             }}
           />
         </Field>
 
+        {submitError ? (
+          <p className="text-sm text-red-500" role="alert">
+            {submitError}
+          </p>
+        ) : null}
+
         <button
           type="submit"
-          className="mt-1 inline-flex h-14 w-full items-center justify-center rounded-xl bg-amber-500 text-base font-semibold text-white shadow-sm transition hover:bg-amber-600 active:translate-y-px"
+          disabled={submitting}
+          className="mt-1 inline-flex h-14 w-full items-center justify-center rounded-xl bg-amber-500 text-base font-semibold text-white shadow-sm transition hover:bg-amber-600 active:translate-y-px disabled:cursor-not-allowed disabled:opacity-55"
         >
-          Login
+          {submitting ? 'Ingresando...' : 'Login'}
         </button>
       </form>
     </section>

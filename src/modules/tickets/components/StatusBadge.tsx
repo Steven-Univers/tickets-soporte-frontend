@@ -1,27 +1,28 @@
-import type { TicketStatus } from '../types/types'
+import { CircleCheck, CircleDot, CircleOff, Clock3 } from 'lucide-react'
+import type { LucideIcon } from 'lucide-react'
+import type { GestionEstado } from '../types/types'
+import { GESTION_ESTADO_TONE } from '../utils/gestionEstadoTone'
 
-const styles: Record<TicketStatus, string> = {
-  Abierto: 'bg-emerald-50 border-emerald-300 text-emerald-700',
-  'En progreso': 'bg-amber-50 border-amber-300 text-amber-700',
-  Cerrado: 'bg-rose-50 border-rose-300 text-rose-700',
-}
-
-const dots: Record<TicketStatus, string> = {
-  Abierto: 'bg-emerald-500',
-  'En progreso': 'bg-amber-500',
-  Cerrado: 'bg-rose-500',
+const ICONS: Record<GestionEstado, LucideIcon> = {
+  Abierto: CircleDot,
+  Pendiente: Clock3,
+  Resuelto: CircleCheck,
+  Cancelado: CircleOff,
 }
 
 type StatusBadgeProps = {
-  status: TicketStatus
+  status: GestionEstado
 }
 
 export function StatusBadge({ status }: StatusBadgeProps) {
+  const tone = GESTION_ESTADO_TONE[status]
+  const Icon = ICONS[status]
+
   return (
     <span
-      className={`inline-flex items-center rounded-full border px-3 py-0.5 text-xs font-medium ${styles[status]}`}
+      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold tracking-wide ${tone.badge}`}
     >
-      <span className={`mr-1.5 h-1.5 w-1.5 rounded-full ${dots[status]}`} />
+      <Icon className={`h-3.5 w-3.5 shrink-0 ${tone.icon}`} aria-hidden="true" />
       {status}
     </span>
   )

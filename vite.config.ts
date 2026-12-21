@@ -14,6 +14,14 @@ export default defineConfig({
       '@': path.resolve(rootDir, 'src'),
     },
   },
+  build: {
+    target: 'es2022',
+    minify: true,
+    cssMinify: true,
+    sourcemap: false,
+    cssCodeSplit: true,
+    reportCompressedSize: true,
+  },
   devtools: {
     // Remove this `apply` property to enable devtools for build as well
     apply: 'serve',

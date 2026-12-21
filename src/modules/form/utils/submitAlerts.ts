@@ -24,7 +24,7 @@ export async function confirmSendTicket(): Promise<boolean> {
   return result.isConfirmed
 }
 
-/** Alerta con temporizador tras un envío exitoso. */
+/** Alerta con temporizador tras un envío exitoso. Solo se cierra al terminar el tiempo. */
 export async function showTicketSentAlert(): Promise<void> {
   await Swal.fire({
     ...locked,
@@ -34,6 +34,21 @@ export async function showTicketSentAlert(): Promise<void> {
     timer: 3000,
     timerProgressBar: true,
     showConfirmButton: false,
+    showCancelButton: false,
+    showCloseButton: false,
+    allowEnterKey: false,
+  })
+}
+
+/** Popup con el motivo del fallo. Los campos del formulario se conservan. */
+export async function showTicketSendErrorAlert(message: string): Promise<void> {
+  await Swal.fire({
+    ...locked,
+    icon: 'error',
+    title: 'No se pudo enviar el ticket',
+    text: message,
+    confirmButtonText: 'Entendido',
+    confirmButtonColor: '#ef4444',
     showCloseButton: true,
   })
 }

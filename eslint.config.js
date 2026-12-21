@@ -73,6 +73,28 @@ export default defineConfig([
               },
             },
             {
+              from: { element: { type: 'app' } },
+              allow: {
+                to: {
+                  element: {
+                    type: 'module',
+                    fileInternalPath: 'pages.ts',
+                  },
+                },
+              },
+            },
+            {
+              from: { element: { type: 'app' } },
+              allow: {
+                to: {
+                  element: {
+                    type: 'module',
+                    fileInternalPath: 'page/*.tsx',
+                  },
+                },
+              },
+            },
+            {
               from: { element: { type: 'layouts' } },
               allow: {
                 to: {

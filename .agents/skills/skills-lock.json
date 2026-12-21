@@ -1,0 +1,33 @@
+{
+  "skills": {
+    "feature-based-design": {
+      "commit": "b0a4dfcd30f4524554de4105a3dafaec3817939f",
+      "computedHash": "0f9661843aee04e6c703df8231574115f79c45e38ec4a13b8d875f2c75c3ddfe",
+      "skillPath": "skills/feature-based-design/skill.md",
+      "source": "lucas-martino/ai-augmented-development-agents",
+      "sourceType": "github"
+    },
+    "frontend-design": {
+      "commit": "c82f95bc9d46711013adb11f692bcd915f559ce0",
+      "computedHash": "83485963700bcf11d5bf78118facb301676b69d918fee2e45a95e7f1a2840f6c",
+      "skillPath": "skills/frontend-design/SKILL.md",
+      "source": "anthropics/skills",
+      "sourceType": "github"
+    },
+    "tailwindcss": {
+      "commit": "ffa1f904012f48f5bdf34ebb692daa09c778d47f",
+      "computedHash": "a7ad5b9be2a266f7f7c972bdc1d167c82088b1e11b64127ebe3037f0597d25c3",
+      "skillPath": "skills/tailwindcss/SKILL.md",
+      "source": "hairyf/skills",
+      "sourceType": "github"
+    },
+    "vercel-react-best-practices": {
+      "commit": "18e8440f8e9eebe072fe1617bf19af957e942a97",
+      "computedHash": "5b2570ca07db182833ba721f0f2c4482370a91a2d4b494050c3388fb8efe6a05",
+      "skillPath": "skills/react-best-practices/SKILL.md",
+      "source": "vercel-labs/agent-skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}
