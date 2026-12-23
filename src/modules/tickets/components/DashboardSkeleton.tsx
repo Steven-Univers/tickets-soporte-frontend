@@ -19,11 +19,11 @@ export function DashboardSkeleton() {
         ))}
       </section>
 
-      <section className="mt-4 grid items-start gap-4 xl:grid-cols-[minmax(0,1.45fr)_minmax(18rem,0.75fr)]">
-        <article className={`${cardClass} p-5`}>
+      <section className="mt-4 grid items-stretch gap-4 xl:grid-cols-3">
+        <article className={`${cardClass} flex h-full flex-col p-5 xl:col-span-2`}>
           <Skeleton className="h-5 w-36" />
           <Skeleton className="mt-2 h-4 w-52" />
-          <div className="mt-6 grid items-center gap-6 sm:grid-cols-[minmax(12rem,16rem)_minmax(0,1fr)]">
+          <div className="mt-6 grid flex-1 items-center gap-6 sm:grid-cols-[minmax(12rem,16rem)_minmax(0,1fr)]">
             <Skeleton className="mx-auto h-52 w-52 rounded-full" />
             <div className="space-y-3">
               {Array.from({ length: 5 }, (_, index) => (
@@ -32,10 +32,10 @@ export function DashboardSkeleton() {
             </div>
           </div>
         </article>
-        <article className={`${cardClass} p-5`}>
+        <article className={`${cardClass} flex h-full flex-col p-5`}>
           <Skeleton className="h-5 w-40" />
           <Skeleton className="mt-2 h-4 w-44" />
-          <Skeleton className="mt-4 h-64 w-full" />
+          <Skeleton className="mt-4 min-h-64 w-full flex-1" />
         </article>
       </section>
 

@@ -10,8 +10,10 @@ import { retroQueryKeys, ticketQueryKeys } from './queryKeys'
 import { listRetroalimentaciones } from './services/retroalimentaciones'
 import {
   getBitacoraAdjuntoBlob,
+  getMyTicket,
   getTicketAdjuntoBlob,
   listBitacoras,
+  listMyTickets,
   listTickets,
 } from './services/tickets'
 import type {
@@ -29,6 +31,7 @@ const MAX_GALLERY_IMAGES = 15
 
 export type TicketsDataNeeds = {
   tickets?: boolean
+  mine?: boolean
   bitacoras?: boolean
   bitacoraTicketId?: string
   retros?: boolean
@@ -38,6 +41,18 @@ export const ticketsListQuery = queryOptions({
   queryKey: ticketQueryKeys.list(),
   queryFn: listTickets,
 })
+
+export const myTicketsListQuery = queryOptions({
+  queryKey: ticketQueryKeys.mine(),
+  queryFn: listMyTickets,
+})
+
+export function myTicketQuery(ticketId: string) {
+  return queryOptions({
+    queryKey: ticketQueryKeys.mineDetail(ticketId),
+    queryFn: () => getMyTicket(ticketId),
+  })
+}
 
 export const retrosListQuery = queryOptions({
   queryKey: retroQueryKeys.list(),
@@ -95,8 +110,15 @@ export function useTicketsQuery(enabled = true) {
   })
 }
 
-export function useManagedTickets() {
-  const ticketsQuery = useTicketsQuery()
+export function useMyTicketsQuery(enabled = true) {
+  return useQuery({
+    ...myTicketsListQuery,
+    enabled,
+  })
+}
+
+export function useManagedTickets(enabled = true) {
+  const ticketsQuery = useTicketsQuery(enabled)
   const tickets = ticketsQuery.data ?? EMPTY_TICKETS
   const ticketIds = tickets.map((ticket) => ticket.id)
   const observed = useQueries({
@@ -117,10 +139,26 @@ export function useManagedTickets() {
   )
 }
 
-export function useManagedTicket(id: string | undefined) {
-  const list = useManagedTickets()
+export function useManagedTicket(id: string | undefined, enabled = true) {
+  const list = useManagedTickets(enabled)
   if (!id) return undefined
   return list.find((ticket) => ticket.id === id)
+}
+
+export function useManagedMyTickets() {
+  const ticketsQuery = useMyTicketsQuery()
+  return ticketsQuery.data ?? EMPTY_TICKETS
+}
+
+export function useMyTicketDetail(id: string | undefined) {
+  return useQuery({
+    ...myTicketQuery(id ?? ''),
+    enabled: Boolean(id),
+  })
+}
+
+export function useManagedMyTicket(id: string | undefined) {
+  return useMyTicketDetail(id).data
 }
 
 export function useTicketBitacoras() {
@@ -160,11 +198,15 @@ export function useClienteRetro(ticketId: string | undefined) {
 }
 
 export function useEnsureTicketsData(needs: TicketsDataNeeds) {
+  const mineNeeded = Boolean(needs.mine)
   const ticketsNeeded = Boolean(
     needs.tickets || needs.bitacoras || needs.bitacoraTicketId,
   )
   const ticketsQuery = useTicketsQuery(ticketsNeeded)
-  const tickets = ticketsQuery.data ?? EMPTY_TICKETS
+  const myTicketsQuery = useMyTicketsQuery(mineNeeded)
+  const tickets = ticketsNeeded
+    ? (ticketsQuery.data ?? EMPTY_TICKETS)
+    : (myTicketsQuery.data ?? EMPTY_TICKETS)
   const ticketIds = tickets.map((ticket) => ticket.id)
 
   const allBitacoras = useQueries({
@@ -189,12 +231,14 @@ export function useEnsureTicketsData(needs: TicketsDataNeeds) {
 
   const loading =
     (ticketsNeeded && ticketsQuery.isLoading) ||
+    (mineNeeded && myTicketsQuery.isLoading) ||
     bitacorasLoading ||
     (Boolean(needs.retros) && retrosQuery.isLoading)
 
   const error = firstQueryError(
     [
       ticketsNeeded ? ticketsQuery.error : undefined,
+      mineNeeded ? myTicketsQuery.error : undefined,
       needs.bitacoras
         ? allBitacoras.find((query) => query.error)?.error
         : undefined,

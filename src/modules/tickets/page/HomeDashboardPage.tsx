@@ -9,15 +9,16 @@ import {
   useEnsureTicketsData,
   useManagedTickets,
   useTicketBitacoras,
+  useTicketsQuery,
 } from '../ticketsQueries'
 import { EMPTY_DASHBOARD_STATS, type TipoStat } from '../utils/dashboardStats'
 
 const TIPO_HEX: Record<TipoStat['tipo'], string> = {
   'SIA 1': '#f59e0b',
   'SIA 2': '#f97316',
-  Hardware: '#9a3412',
-  Software: '#fcd34d',
-  Otros: '#fed7aa',
+  Hardware: '#34d399',
+  Software: '#22d3ee',
+  Otros: '#c084fc',
 }
 
 const cardClass =
@@ -61,6 +62,7 @@ function MetricCard({
 }
 
 export function HomeDashboardPage() {
+  const ticketsQuery = useTicketsQuery()
   const tickets = useManagedTickets()
   const bitacoras = useTicketBitacoras()
   const { loading, error } = useEnsureTicketsData({
@@ -70,6 +72,7 @@ export function HomeDashboardPage() {
   const statsTask = useDashboardStats(tickets, bitacoras)
   const stats = statsTask.result ?? EMPTY_DASHBOARD_STATS
   const showSkeleton = loading || statsTask.pending
+  const showLoadError = Boolean(error) && ticketsQuery.data === undefined && !loading
 
   const hintResueltos = stats.tecnicoLider
     ? `${stats.tecnicoLider.nombre} resolvió ${stats.tecnicoLider.resueltos}`
@@ -229,12 +232,13 @@ export function HomeDashboardPage() {
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col">
       <main className="min-h-0 flex-1 overflow-auto bg-[#f6f7f9] px-6 py-5">
-        {error ? (
-          <p className="mb-4 text-sm text-red-500" role="alert">
-            {error}
-          </p>
-        ) : null}
-        {showSkeleton ? (
+        {showLoadError ? (
+          <div className="flex min-h-[60vh] items-center justify-center px-6">
+            <p className="max-w-xl text-center text-2xl font-medium text-gray-400">
+              No se pudo cargar la información. Revisa la conexión.
+            </p>
+          </div>
+        ) : showSkeleton ? (
           <DashboardSkeleton />
         ) : (
         <>
@@ -268,8 +272,8 @@ export function HomeDashboardPage() {
           />
         </section>
 
-        <section className="mt-4 grid items-start gap-4 xl:grid-cols-[minmax(0,1.45fr)_minmax(18rem,0.75fr)]">
-          <article className={`${cardClass} p-5`}>
+        <section className="mt-4 grid items-stretch gap-4 xl:grid-cols-3">
+          <article className={`${cardClass} flex h-full flex-col p-5 xl:col-span-2`}>
             <header className="flex items-start justify-between gap-3">
               <div>
                 <h2 className="text-base font-semibold text-neutral-900">Tipos de ticket</h2>
@@ -289,7 +293,7 @@ export function HomeDashboardPage() {
             {stats.total === 0 ? (
               <p className="mt-8 text-sm text-gray-400">Todavía no hay tickets.</p>
             ) : (
-              <div className="mt-5 grid items-center gap-6 sm:grid-cols-[minmax(12rem,16rem)_minmax(0,1fr)]">
+              <div className="mt-5 grid flex-1 items-center gap-6 sm:grid-cols-[minmax(12rem,16rem)_minmax(0,1fr)]">
                 <DashboardChart
                   type="doughnut"
                   data={tiposChartData}
@@ -319,7 +323,7 @@ export function HomeDashboardPage() {
             )}
           </article>
 
-          <article className={`${cardClass} p-5`}>
+          <article className={`${cardClass} flex h-full flex-col p-5`}>
             <h2 className="text-base font-semibold text-neutral-900">Quién resuelve más</h2>
             <p className="mt-1 text-sm text-gray-500">Tickets con estado Resuelto.</p>
 
@@ -330,7 +334,7 @@ export function HomeDashboardPage() {
                 type="bar"
                 data={tecnicosChartData}
                 options={tecnicosChartOptions}
-                className="mt-4 h-64 w-full"
+                className="mt-4 min-h-64 w-full flex-1"
               />
             )}
           </article>

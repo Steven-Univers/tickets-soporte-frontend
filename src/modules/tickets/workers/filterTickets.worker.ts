@@ -2,7 +2,7 @@ import {
   filterGestionTickets,
   filterRetroRows,
   type RetroFilterInput,
-  type RetroFilterRow,
+  type RetroFilterResult,
   type TicketFilterInput,
   type TicketFilterResult,
 } from '../utils/filterTickets'
@@ -18,7 +18,7 @@ const scope = globalThis as unknown as {
   onmessage: ((event: MessageEvent<FilterRequest>) => void) | null
   postMessage: (message: {
     id: string
-    result: TicketFilterResult | RetroFilterRow[]
+    result: TicketFilterResult | RetroFilterResult
   }) => void
 }
 

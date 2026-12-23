@@ -14,6 +14,7 @@ import {
   writeStoredSession,
 } from '@/shared/api'
 import { AuthContext, type Session } from './authContext'
+import { homePathForRole } from './roleAccess'
 import { USER_ROLES, type AuthUser, type UserRole } from './services/login'
 import { useAuthSession } from './useAuthSession'
 import { isValidCorreo, sanitizeCorreo } from './utils/sanitize'
@@ -125,4 +126,34 @@ export function RequireAuth() {
   }
 
   return <Outlet />
+}
+
+function RequireRoles({ allow }: { allow: readonly UserRole[] }) {
+  const { session } = useAuthSession()
+
+  if (!session) {
+    return <Navigate to="/login" replace />
+  }
+
+  if (!allow.includes(session.usuario.rol)) {
+    return <Navigate to={homePathForRole(session.usuario.rol)} replace />
+  }
+
+  return <Outlet />
+}
+
+export function RequireAdmin() {
+  return <RequireRoles allow={['admin']} />
+}
+
+export function RequireStaff() {
+  return <RequireRoles allow={['admin', 'tecnico']} />
+}
+
+export function RequireMisTickets() {
+  return <RequireRoles allow={['admin', 'tecnico', 'usuario']} />
+}
+
+export function RequireUsuario() {
+  return <RequireRoles allow={['usuario']} />
 }

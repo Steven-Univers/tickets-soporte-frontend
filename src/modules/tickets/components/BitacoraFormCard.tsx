@@ -107,9 +107,9 @@ export function BitacoraFormCard({
   const onSendEncuesta = async () => {
     if (sendingEncuesta || submitting || !saved || !puedeEnviarEncuesta) return
     try {
-      const confirmed = await askConfirmEncuesta(encuestaYaEnviada)
+      const confirmed = await askConfirmEncuesta(encuestaYaEnviada, ticket.correo)
       if (!confirmed) return
-      const comentario = await askEncuestaComentario()
+      const comentario = await askEncuestaComentario(ticket.nombre, ticket.correo)
       if (!comentario) return
       setSendingEncuesta(true)
       await enviarEncuesta(comentario)
@@ -162,7 +162,7 @@ export function BitacoraFormCard({
       } else {
         const sendEncuesta = await askSendEncuesta()
         if (sendEncuesta) {
-          const comentario = await askEncuestaComentario()
+          const comentario = await askEncuestaComentario(ticket.nombre, ticket.correo)
           if (comentario) {
             try {
               await enviarEncuesta(comentario)

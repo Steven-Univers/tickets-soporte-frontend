@@ -1,6 +1,12 @@
 import { lazy, type ComponentType } from 'react'
 import { Navigate, type RouteObject } from 'react-router-dom'
-import { RequireAuth } from '@/modules/auth'
+import {
+  RequireAdmin,
+  RequireAuth,
+  RequireMisTickets,
+  RequireStaff,
+  RequireUsuario,
+} from '@/modules/auth'
 
 function lazyNamed<TModule extends Record<string, unknown>>(
   loader: () => Promise<TModule>,
@@ -33,6 +39,18 @@ const ManageTicketsPage = lazyNamed(
   () => import('@/modules/tickets/page/ManageTicketsPage'),
   'ManageTicketsPage',
 )
+const ReportarTicketUsuarioPage = lazyNamed(
+  () => import('./ReportarTicketUsuarioRoute'),
+  'ReportarTicketUsuarioRoute',
+)
+const MisTicketsPage = lazyNamed(
+  () => import('./MisTicketsRoute'),
+  'MisTicketsRoute',
+)
+const MyTicketDetailPage = lazyNamed(
+  () => import('./MyTicketDetailRoute'),
+  'MyTicketDetailRoute',
+)
 const TicketDetailPage = lazyNamed(
   () => import('@/modules/tickets/page/TicketDetailPage'),
   'TicketDetailPage',
@@ -57,7 +75,10 @@ const ConfiguracionPage = lazyNamed(
   () => import('./ConfiguracionUsuarioRoute'),
   'ConfiguracionUsuarioRoute',
 )
-
+const ManageUsersPage = lazyNamed(
+  () => import('@/modules/users/page/ManageUsersPage'),
+  'ManageUsersPage',
+)
 /**
  * Definición central de rutas de la app.
  * Cada vista se carga solo cuando se entra a ella.
@@ -85,73 +106,122 @@ export const routes: RouteObject[] = [
             element: <AppShell />,
             children: [
               {
-                path: 'inicio',
-                element: <HomeDashboardPage />,
-                handle: { title: 'Home' },
-              },
-              {
-                path: 'gestion',
-                element: <ManageTicketsPage />,
-                handle: { title: 'Gestion de Tickets' },
-              },
-              {
-                path: 'gestion/:ticketId',
-                element: <TicketDetailPage />,
-                handle: {
-                  title: (ticketName?: string) =>
-                    ticketName
-                      ? `Detalle de ticket ${ticketName}`
-                      : 'Detalle de ticket',
-                },
-              },
-              {
-                path: 'gestion/:ticketId/bitacora',
-                element: <TicketBitacoraPage />,
-                handle: {
-                  title: (
-                    ticketName?: string,
-                    options?: { editingBitacora?: boolean },
-                  ) => {
-                    if (options?.editingBitacora) {
-                      return ticketName
-                        ? `Editar Bitácora del ticket "${ticketName}"`
-                        : 'Editar Bitácora'
-                    }
-                    return ticketName
-                      ? `Bitácora del Ticket "${ticketName}"`
-                      : 'Bitácora del Ticket'
+                element: <RequireUsuario />,
+                children: [
+                  {
+                    path: 'reportar',
+                    element: <ReportarTicketUsuarioPage />,
+                    handle: { title: 'Ticket de Soporte' },
                   },
-                },
+                ],
               },
               {
-                path: 'gestion/:ticketId/bitacora/revisar',
-                element: <TicketBitacoraReviewPage />,
-                handle: {
-                  title: (ticketName?: string) =>
-                    ticketName
-                      ? `Detalles de Bitácora del ticket "${ticketName}"`
-                      : 'Detalles de Bitácora',
-                },
+                element: <RequireMisTickets />,
+                children: [
+                  {
+                    path: 'mis-tickets',
+                    element: <MisTicketsPage />,
+                    handle: { title: 'Mis tickets' },
+                  },
+                  {
+                    path: 'mis-tickets/:ticketId',
+                    element: <MyTicketDetailPage />,
+                    handle: {
+                      title: (ticketName?: string) =>
+                        ticketName
+                          ? `Detalle de ticket ${ticketName}`
+                          : 'Detalle de ticket',
+                    },
+                  },
+                ],
               },
               {
-                path: 'retroalimentacion',
-                element: <RetroalimentacionPage />,
-                handle: { title: 'Retroalimentación' },
-              },
-              {
-                path: 'retroalimentacion/:ticketId/bitacora',
-                element: <RetroBitacoraPage />,
-                handle: {
-                  title: (ticketName?: string) =>
-                    ticketName
-                      ? `Bitácora de ${ticketName}`
-                      : 'Bitácora',
-                },
+                element: <RequireStaff />,
+                children: [
+                  {
+                    path: 'inicio',
+                    element: <HomeDashboardPage />,
+                    handle: { title: 'Home' },
+                  },
+                  {
+                    path: 'gestion',
+                    element: <ManageTicketsPage />,
+                    handle: { title: 'Gestion de Tickets' },
+                  },
+                  {
+                    path: 'gestion/:ticketId',
+                    element: <TicketDetailPage />,
+                    handle: {
+                      title: (ticketName?: string) =>
+                        ticketName
+                          ? `Detalle de ticket ${ticketName}`
+                          : 'Detalle de ticket',
+                    },
+                  },
+                  {
+                    path: 'gestion/:ticketId/bitacora',
+                    element: <TicketBitacoraPage />,
+                    handle: {
+                      title: (
+                        ticketName?: string,
+                        options?: { editingBitacora?: boolean },
+                      ) => {
+                        if (options?.editingBitacora) {
+                          return ticketName
+                            ? `Editar Bitácora del ticket "${ticketName}"`
+                            : 'Editar Bitácora'
+                        }
+                        return ticketName
+                          ? `Bitácora del Ticket "${ticketName}"`
+                          : 'Bitácora del Ticket'
+                      },
+                    },
+                  },
+                  {
+                    path: 'gestion/:ticketId/bitacora/revisar',
+                    element: <TicketBitacoraReviewPage />,
+                    handle: {
+                      title: (ticketName?: string) =>
+                        ticketName
+                          ? `Detalles de Bitácora del ticket "${ticketName}"`
+                          : 'Detalles de Bitácora',
+                    },
+                  },
+                  {
+                    path: 'retroalimentacion',
+                    element: <RetroalimentacionPage />,
+                    handle: { title: 'Retroalimentación' },
+                  },
+                  {
+                    path: 'retroalimentacion/:ticketId/bitacora',
+                    element: <RetroBitacoraPage />,
+                    handle: {
+                      title: (ticketName?: string) =>
+                        ticketName
+                          ? `Bitácora de ${ticketName}`
+                          : 'Bitácora',
+                    },
+                  },
+                ],
               },
               {
                 path: 'configuracion',
                 element: <ConfiguracionPage />,
                 handle: { title: 'Configuración de usuario' },
+              },
+              {
+                element: <RequireAdmin />,
+                children: [
+                  {
+                    path: 'usuarios',
+                    element: <ManageUsersPage />,
+                    handle: { title: 'Gestion de Usuarios' },
+                  },
+                  {
+                    path: 'usuarios/nuevo',
+                    element: <Navigate to="/usuarios" replace />,
+                  },
+                ],
               },
             ],
           },

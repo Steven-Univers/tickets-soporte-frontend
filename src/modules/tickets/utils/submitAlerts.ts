@@ -1,15 +1,9 @@
 import Swal from 'sweetalert2'
-import { showErrorToast } from '@/shared'
 
 const locked = {
   allowOutsideClick: false,
   allowEscapeKey: false,
 } as const
-
-/** Error de carga en Gestión de tickets. Muestra el motivo que envía el backend. */
-export function showGestionErrorAlert(message: string): void {
-  showErrorToast('No se pudieron cargar los tickets', message)
-}
 
 /** Aviso al salir de la edición con cambios sin guardar. */
 export async function confirmDiscardBitacora(): Promise<boolean> {
@@ -83,14 +77,17 @@ export async function showBitacoraSentAlert(): Promise<void> {
 }
 
 /** Confirma si se envía o se reenvía la encuesta desde Editar bitácora. */
-export async function askConfirmEncuesta(reenviar: boolean): Promise<boolean> {
+export async function askConfirmEncuesta(
+  reenviar: boolean,
+  correo: string,
+): Promise<boolean> {
   const result = await Swal.fire({
     ...locked,
     icon: 'question',
     title: reenviar ? '¿Reenviar encuesta?' : '¿Enviar encuesta?',
     text: reenviar
-      ? '¿Deseas reenviar la encuesta al cliente?'
-      : '¿Deseas enviar la encuesta al cliente?',
+      ? `¿Deseas reenviar la encuesta al cliente con correo "${correo}"?`
+      : `¿Deseas enviar la encuesta al cliente con correo "${correo}"?`,
     showCancelButton: true,
     confirmButtonText: 'Sí',
     cancelButtonText: 'No',
@@ -121,12 +118,15 @@ export async function askSendEncuesta(): Promise<boolean> {
 }
 
 /** Comentario que acompaña el enlace de la encuesta. Null si se cancela. */
-export async function askEncuestaComentario(): Promise<string | null> {
+export async function askEncuestaComentario(
+  nombre: string,
+  correo: string,
+): Promise<string | null> {
   const result = await Swal.fire({
     ...locked,
     icon: 'question',
     title: 'Comentario de la encuesta',
-    text: 'Deja un comentario para el cliente.',
+    text: `Deja un comentario para el cliente "${nombre}" con correo "${correo}".`,
     input: 'textarea',
     inputPlaceholder: 'Escribe un comentario.',
     inputAttributes: { maxlength: '500' },

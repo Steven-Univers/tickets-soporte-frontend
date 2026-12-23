@@ -1,7 +1,12 @@
 import { useMemo } from 'react'
 import { useWorkerTask } from '@/shared/workers/useWorkerTask'
 import type { ClienteRetro, ManagedTicket, TicketBitacora } from '../types/types'
-import type { TicketColumnFilters, TicketSearchColumn } from '../types/types'
+import type {
+  RetroColumnFilters,
+  RetroSearchColumn,
+  TicketColumnFilters,
+  TicketSearchColumn,
+} from '../types/types'
 import {
   buildDashboardStats,
   type DashboardStats,
@@ -11,7 +16,7 @@ import {
   filterGestionTickets,
   filterRetroRows,
   ticketListKey,
-  type RetroFilterRow,
+  type RetroFilterResult,
   type TicketFilterResult,
 } from '../utils/filterTickets'
 
@@ -31,6 +36,11 @@ function createFilterWorker() {
 const EMPTY_FILTER: TicketFilterResult = {
   rows: [],
   columnOptions: { fecha: [], tipo: [], estado: [] },
+}
+
+const EMPTY_RETRO_FILTER: RetroFilterResult = {
+  rows: [],
+  columnOptions: { fecha: [], tecnico: [] },
 }
 
 export function useDashboardStats(
@@ -82,6 +92,8 @@ export function useFilteredTickets(options: {
     options.filters.fecha.join(','),
     options.filters.tipo.join(','),
     options.filters.estado.join(','),
+    options.filters.fechaDesde,
+    options.filters.fechaHasta,
   ].join('|')
 
   const task = useWorkerTask<typeof input, TicketFilterResult>({
@@ -108,6 +120,8 @@ export function useFilteredRetros(options: {
   tickets: ManagedTicket[]
   retros: ClienteRetro[]
   searchText: string
+  searchColumn: RetroSearchColumn
+  filters: RetroColumnFilters
 }) {
   const input = useMemo(
     () => ({
@@ -115,18 +129,31 @@ export function useFilteredRetros(options: {
       tickets: options.tickets,
       retros: options.retros,
       searchText: options.searchText,
+      searchColumn: options.searchColumn,
+      filters: options.filters,
     }),
-    [options.retros, options.searchText, options.tickets],
+    [
+      options.filters,
+      options.retros,
+      options.searchColumn,
+      options.searchText,
+      options.tickets,
+    ],
   )
 
   const cacheKey = [
     'retro',
     ticketListKey(options.tickets),
     options.retros.length,
+    options.searchColumn,
     options.searchText,
+    options.filters.fecha.join(','),
+    options.filters.tecnico.join(','),
+    options.filters.fechaDesde,
+    options.filters.fechaHasta,
   ].join('|')
 
-  return useWorkerTask<typeof input, RetroFilterRow[]>({
+  const task = useWorkerTask<typeof input, RetroFilterResult>({
     input,
     cacheKey,
     createWorker: createFilterWorker,
@@ -135,6 +162,13 @@ export function useFilteredRetros(options: {
         tickets: current.tickets,
         retros: current.retros,
         searchText: current.searchText,
+        searchColumn: current.searchColumn,
+        filters: current.filters,
       }),
   })
+
+  return {
+    result: task.result ?? EMPTY_RETRO_FILTER,
+    pending: task.pending,
+  }
 }

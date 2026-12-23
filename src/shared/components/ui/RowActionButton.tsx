@@ -1,9 +1,9 @@
 import type { ComponentType, MouseEvent, ReactNode } from 'react'
-import { BookBookmark, Eye } from 'lucide-react'
+import { BookBookmark, Eye, Trash2 } from 'lucide-react'
 import { ActionTooltip } from './ActionTooltip'
 
 /** Icono y color de cada acción de fila. Una acción nueva se agrega aquí. */
-export type RowActionIntent = 'view' | 'bitacora'
+export type RowActionIntent = 'view' | 'bitacora' | 'delete'
 
 type LucideIcon = ComponentType<{ className?: string }>
 
@@ -17,6 +17,11 @@ const INTENT_STYLES: Record<RowActionIntent, { icon: LucideIcon; className: stri
     icon: BookBookmark,
     className:
       'border-gray-300 text-gray-600 hover:border-amber-500 hover:bg-amber-50 hover:text-amber-700',
+  },
+  delete: {
+    icon: Trash2,
+    className:
+      'border-gray-300 text-gray-600 hover:border-rose-400 hover:bg-rose-50 hover:text-rose-600',
   },
 }
 

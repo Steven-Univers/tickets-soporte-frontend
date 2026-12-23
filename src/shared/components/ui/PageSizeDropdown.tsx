@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { ChevronDown } from 'lucide-react'
-import { getPageSizeOptions, type PageSizeOption } from '../utils/pageSize'
+import { getPageSizeOptions, type PageSizeOption } from './pageSize'
 
 type PageSizeDropdownProps = {
   totalRows: number

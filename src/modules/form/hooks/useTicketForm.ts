@@ -33,13 +33,27 @@ const initialValues: TicketFormValues = {
 
 export type { TicketFormPayload }
 
+export type TicketFormIdentity = {
+  nombre: string
+  correo: string
+}
+
 export type TicketFormErrors = Partial<
   Record<'nombre' | 'correo' | 'tipo' | 'descripcion', string>
 >
 
 const SIA1_TIPO: TicketProblemaTipo = 'SIA 1'
 
-export function useTicketForm() {
+function valuesFromIdentity(identity?: TicketFormIdentity): TicketFormValues {
+  if (!identity) return initialValues
+  return {
+    ...initialValues,
+    nombre: identity.nombre,
+    correo: identity.correo,
+  }
+}
+
+export function useTicketForm(identity?: TicketFormIdentity) {
   const queryClient = useQueryClient()
   const createTicketMutation = useMutation({
     mutationFn: createTicket,
@@ -47,10 +61,13 @@ export function useTicketForm() {
       void queryClient.invalidateQueries({ queryKey: ['tickets'] })
     },
   })
-  const [values, setValues] = useState<TicketFormValues>(initialValues)
+  const [values, setValues] = useState<TicketFormValues>(() =>
+    valuesFromIdentity(identity),
+  )
   const [errors, setErrors] = useState<TicketFormErrors>({})
   const [sent, setSent] = useState(false)
   const submitting = createTicketMutation.isPending
+  const fromSession = Boolean(identity)
 
   const setField = <K extends keyof TicketFormValues>(
     key: K,
@@ -94,8 +111,8 @@ export function useTicketForm() {
     if (!values.tipo) return null
 
     const payload: TicketFormPayload = {
-      nombre: toBackendNombre(values.nombre),
-      correo: sanitizeCorreo(values.correo).toLowerCase(),
+      nombre: toBackendNombre(identity?.nombre ?? values.nombre),
+      correo: sanitizeCorreo(identity?.correo ?? values.correo).toLowerCase(),
       tipo: values.tipo,
       fecha: todayIsoDate(),
       descripcion: sanitizeDescripcion(values.descripcion).trim(),
@@ -111,7 +128,7 @@ export function useTicketForm() {
   }
 
   const reset = () => {
-    setValues(initialValues)
+    setValues(valuesFromIdentity(identity))
     setErrors({})
     setSent(false)
     createTicketMutation.reset()
@@ -123,23 +140,31 @@ export function useTicketForm() {
 
     const payload = buildPayload()
     const nextErrors: TicketFormErrors = {}
-    const nombre = toBackendNombre(values.nombre)
-    const correo = sanitizeCorreo(values.correo).toLowerCase()
+    const nombre = toBackendNombre(identity?.nombre ?? values.nombre)
+    const correo = sanitizeCorreo(identity?.correo ?? values.correo).toLowerCase()
     const descripcion = sanitizeDescripcion(values.descripcion).trim()
 
-    if (!nombre) {
-      nextErrors.nombre = 'El Nombre es obligatorio'
-    }
-    if (!correo) {
-      nextErrors.correo = 'El correo es obligatorio'
-    } else if (!isValidCorreo(correo)) {
-      nextErrors.correo = 'Ingresa un correo válido'
+    if (!fromSession) {
+      if (!nombre) {
+        nextErrors.nombre = 'El Nombre es obligatorio'
+      }
+      if (!correo) {
+        nextErrors.correo = 'El correo es obligatorio'
+      } else if (!isValidCorreo(correo)) {
+        nextErrors.correo = 'Ingresa un correo válido'
+      }
     }
     if (!values.tipo) {
       nextErrors.tipo = 'El Tipo de problema es obligatorio'
     }
     if (!descripcion) {
       nextErrors.descripcion = 'La Descripción del problema es obligatoria'
+    }
+
+    if (fromSession && (!nombre || !correo || !isValidCorreo(correo))) {
+      setErrors(nextErrors)
+      showErrorToast('No se pudieron leer los datos de la sesión')
+      return
     }
 
     if (Object.keys(nextErrors).length > 0 || !payload) {

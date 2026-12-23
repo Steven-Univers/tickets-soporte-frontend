@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import type { VisibilityState } from '@tanstack/react-table'
-import { TicketsDataTable } from '../components/TicketsDataTable'
+import { DataTable } from '@/shared'
 import { ticketColumns } from '../components/ticketColumns'
 import { TicketsToolbar } from '../components/TicketsToolbar'
 import { useFilteredTickets } from '../hooks/useOffThreadWork'
@@ -14,18 +14,19 @@ import {
   type TicketSearchColumn,
 } from '../types/types'
 import { sanitizeBusqueda } from '../utils/sanitize'
-import { showGestionErrorAlert } from '../utils/submitAlerts'
 
 const EMPTY_FILTERS: TicketColumnFilters = {
   fecha: [],
   tipo: [],
   estado: [],
+  fechaDesde: '',
+  fechaHasta: '',
 }
 
 export function ManageTicketsPage() {
   const managedTickets = useManagedTickets()
   const bitacoras = useTicketBitacoras()
-  const { loading, error } = useEnsureTicketsData({
+  const { loading } = useEnsureTicketsData({
     tickets: true,
     bitacoras: true,
   })
@@ -33,7 +34,6 @@ export function ManageTicketsPage() {
   const [searchColumn, setSearchColumn] = useState<TicketSearchColumn>('all')
   const [filters, setFilters] = useState<TicketColumnFilters>(EMPTY_FILTERS)
   const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({})
-  const shownError = useRef<string | undefined>(undefined)
   const filtered = useFilteredTickets({
     tickets: managedTickets,
     bitacoras,
@@ -41,16 +41,6 @@ export function ManageTicketsPage() {
     searchColumn,
     filters,
   })
-
-  useEffect(() => {
-    if (!error) {
-      shownError.current = undefined
-      return
-    }
-    if (shownError.current === error) return
-    shownError.current = error
-    showGestionErrorAlert(error)
-  }, [error])
 
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col">
@@ -70,7 +60,7 @@ export function ManageTicketsPage() {
             }}
           />
           <div className="mt-3 flex min-h-0 flex-1 flex-col">
-            <TicketsDataTable
+            <DataTable
               data={filtered.result.rows}
               columns={ticketColumns}
               columnVisibility={columnVisibility}

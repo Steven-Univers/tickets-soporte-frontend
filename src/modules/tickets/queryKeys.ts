@@ -1,6 +1,9 @@
 export const ticketQueryKeys = {
   all: ['tickets'] as const,
   list: () => [...ticketQueryKeys.all, 'list'] as const,
+  mine: () => [...ticketQueryKeys.all, 'mine'] as const,
+  mineDetail: (ticketId: string) =>
+    [...ticketQueryKeys.mine(), ticketId] as const,
   bitacoras: (ticketId: string) =>
     [...ticketQueryKeys.all, ticketId, 'bitacoras'] as const,
   adjunto: (ticketId: string, adjuntoId: number) =>

@@ -3,6 +3,7 @@ import { useMutation } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
 import logo from '@/assets/Woox-Logo.png'
 import { Field, getApiErrorMessage, showErrorToast, TextField } from '@/shared'
+import { homePathForRole } from '../roleAccess'
 import { loginRequest } from '../services/login'
 import { useAuthSession } from '../useAuthSession'
 import {
@@ -65,7 +66,7 @@ export function LoginCard() {
         expiresIn: result.expiresIn,
         usuario: result.usuario,
       })
-      void navigate('/inicio', { replace: true })
+      void navigate(homePathForRole(result.usuario.rol), { replace: true })
     } catch (error) {
       const message = getApiErrorMessage(
         error,

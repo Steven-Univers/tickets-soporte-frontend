@@ -1,22 +1,27 @@
 import { useMemo, useState } from 'react'
 import { createColumnHelper } from '@tanstack/react-table'
-import { Search } from 'lucide-react'
+import type { VisibilityState } from '@tanstack/react-table'
 import { useNavigate } from 'react-router-dom'
-import { RowActionButton, RowActions } from '@/shared'
+import { DataTable, RowActionButton, RowActions } from '@/shared'
 import { RetroalimentacionModal } from '../components/RetroalimentacionModal'
-import { TicketsDataTable } from '../components/TicketsDataTable'
+import { TicketsToolbar } from '../components/TicketsToolbar'
 import { useFilteredRetros } from '../hooks/useOffThreadWork'
 import {
   useClienteRetros,
   useEnsureTicketsData,
   useManagedTickets,
 } from '../ticketsQueries'
+import {
+  type RetroColumnFilters,
+  type RetroSearchColumn,
+} from '../types/types'
 import { sanitizeBusqueda } from '../utils/sanitize'
 
 type RetroRow = {
   ticketId: string
   fecha: string
   nombre: string
+  correo: string
   tecnico: string
   calificacionAtencion: number
   calificacionSolucion: number
@@ -25,6 +30,25 @@ type RetroRow = {
 }
 
 const columnHelper = createColumnHelper<RetroRow>()
+
+const EMPTY_FILTERS: RetroColumnFilters = {
+  tecnico: [],
+  fecha: [],
+  fechaDesde: '',
+  fechaHasta: '',
+}
+
+const SEARCH_COLUMNS: Array<{ value: RetroSearchColumn; label: string }> = [
+  { value: 'all', label: 'Todo' },
+  { value: 'nombre', label: 'Nombre' },
+  { value: 'tecnico', label: 'Técnico asignado' },
+]
+
+const FILTER_FIELDS = [
+  { value: 'tecnico', label: 'Técnico asignado' },
+  { value: 'fecha', label: 'Fecha' },
+  { value: 'rangoFecha', label: 'Rangos de fecha', kind: 'dateRange' as const },
+]
 
 const textCell = (value: string) => (
   <span className="block max-w-full truncate text-gray-500">{value}</span>
@@ -58,10 +82,19 @@ export function RetroalimentacionPage() {
   const retros = useClienteRetros()
   const { loading } = useEnsureTicketsData({ tickets: true, retros: true })
   const [searchText, setSearchText] = useState('')
+  const [searchColumn, setSearchColumn] = useState<RetroSearchColumn>('all')
+  const [filters, setFilters] = useState<RetroColumnFilters>(EMPTY_FILTERS)
+  const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({})
   const [selected, setSelected] = useState<RetroRow | null>(null)
 
-  const filtered = useFilteredRetros({ tickets, retros, searchText })
-  const rows = filtered.result ?? []
+  const filtered = useFilteredRetros({
+    tickets,
+    retros,
+    searchText,
+    searchColumn,
+    filters,
+  })
+  const rows = filtered.result.rows
 
   const columns = useMemo(
     () => [
@@ -106,25 +139,29 @@ export function RetroalimentacionPage() {
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col">
       <main className="flex min-h-0 w-full flex-1 flex-col overflow-hidden pt-2 pr-6 pb-4 pl-6">
-        <div className="flex w-full flex-col gap-1.5 bg-white py-2">
-          <span className="ml-1 text-sm font-medium text-slate-500">Buscador</span>
-          <label className="flex h-11 max-w-xl items-center gap-2 rounded-full border-2 border-gray-200 bg-white px-4 shadow-2xs focus-within:border-amber-500">
-            <Search className="h-4 w-4 shrink-0 text-slate-400" />
-            <input
-              type="text"
-              value={searchText}
-              onChange={(event) => setSearchText(sanitizeBusqueda(event.target.value))}
-              placeholder="Busca por fecha, nombre o técnico..."
-              maxLength={80}
-              className="w-full border-none bg-transparent p-0 text-sm text-slate-800 outline-none placeholder:text-slate-400"
-            />
-          </label>
-        </div>
-
+        <TicketsToolbar
+          searchText={searchText}
+          searchColumn={searchColumn}
+          filters={filters}
+          columnOptions={filtered.result.columnOptions}
+          searchColumns={SEARCH_COLUMNS}
+          filterFields={FILTER_FIELDS}
+          emptyFilters={EMPTY_FILTERS}
+          onSearchText={(value) => setSearchText(sanitizeBusqueda(value))}
+          onSearchColumn={setSearchColumn}
+          onFilters={setFilters}
+          onClearFilters={() => {
+            setSearchText('')
+            setSearchColumn('all')
+            setFilters(EMPTY_FILTERS)
+          }}
+        />
         <div className="mt-3 flex min-h-0 flex-1 flex-col">
-          <TicketsDataTable
+          <DataTable
             data={rows}
             columns={columns}
+            columnVisibility={columnVisibility}
+            onColumnVisibilityChange={setColumnVisibility}
             isLoading={loading || (filtered.pending && rows.length === 0)}
           />
         </div>
@@ -133,6 +170,7 @@ export function RetroalimentacionPage() {
       {selected ? (
         <RetroalimentacionModal
           nombre={selected.nombre}
+          correo={selected.correo}
           calificacionAtencion={selected.calificacionAtencion}
           calificacionSolucion={selected.calificacionSolucion}
           problemaSolucionado={selected.problemaSolucionado}

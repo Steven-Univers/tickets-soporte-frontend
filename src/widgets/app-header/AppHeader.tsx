@@ -1,6 +1,12 @@
 import { Bell, CircleUser } from 'lucide-react'
 
-export function AppHeader({ title }: { title: string }) {
+export function AppHeader({
+  title,
+  userName,
+}: {
+  title: string
+  userName?: string
+}) {
   return (
     <header className="flex h-16 w-full shrink-0 items-center justify-between border-b border-gray-200 bg-white px-6">
       <h1 className="text-xl font-medium text-gray-800">{title}</h1>
@@ -26,7 +32,7 @@ export function AppHeader({ title }: { title: string }) {
         <div className="flex items-center gap-2 border-l border-gray-200 pl-4">
           <CircleUser className="h-6 w-6 text-gray-700" strokeWidth={2} />
           <span className="max-w-37.5 truncate text-sm font-medium text-gray-700">
-            Superadmin
+            {userName?.trim() || 'Usuario'}
           </span>
         </div>
       </div>

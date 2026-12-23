@@ -136,8 +136,7 @@ function toManagedTicket(value: unknown): ManagedTicket | null {
   }
 }
 
-export async function listTickets(): Promise<ManagedTicket[]> {
-  const { data } = await apiClient.get<unknown>('/tickets')
+function parseTicketList(data: unknown): ManagedTicket[] {
   if (!Array.isArray(data)) {
     throw new Error('La respuesta de tickets no es válida')
   }
@@ -148,6 +147,25 @@ export async function listTickets(): Promise<ManagedTicket[]> {
   }
 
   return tickets as ManagedTicket[]
+}
+
+export async function listTickets(): Promise<ManagedTicket[]> {
+  const { data } = await apiClient.get<unknown>('/tickets')
+  return parseTicketList(data)
+}
+
+export async function listMyTickets(): Promise<ManagedTicket[]> {
+  const { data } = await apiClient.get<unknown>('/tickets/mios')
+  return parseTicketList(data)
+}
+
+export async function getMyTicket(ticketId: string): Promise<ManagedTicket> {
+  const { data } = await apiClient.get<unknown>(`/tickets/mios/${ticketId}`)
+  const ticket = toManagedTicket(data)
+  if (!ticket) {
+    throw new Error('La respuesta de tickets no es válida')
+  }
+  return ticket
 }
 
 export async function getTicketAdjuntoBlob(

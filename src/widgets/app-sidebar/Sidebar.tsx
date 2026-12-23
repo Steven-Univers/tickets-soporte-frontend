@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { LucideIcon } from 'lucide-react'
 import {
+  ClipboardList,
   Home,
   LogOut,
   MessageSquareText,
@@ -8,11 +9,17 @@ import {
   PanelLeftOpen,
   Settings,
   Ticket,
+  Users,
 } from 'lucide-react'
 import { NavLink, useNavigate } from 'react-router-dom'
 import logo from '@/assets/Woox-Logo.svg'
 import logoMark from '@/assets/logo_W.svg'
-import { useAuthSession } from '@/modules/auth'
+import {
+  canAccessMisTickets,
+  canAccessStaffViews,
+  canAccessTicketForm,
+  useAuthSession,
+} from '@/modules/auth'
 
 type SidebarItem = {
   title: string
@@ -78,13 +85,34 @@ function SidebarEntry({
 
 export function Sidebar() {
   const navigate = useNavigate()
-  const { logout } = useAuthSession()
+  const { logout, session } = useAuthSession()
   const [collapsed, setCollapsed] = useState(false)
+  const rol = session?.usuario.rol
+  const isAdmin = rol === 'admin'
 
   const mainItems: SidebarItem[] = [
-    { title: 'Home', icon: Home, to: '/inicio' },
-    { title: 'Gestión de Tickets', icon: Ticket, to: '/gestion' },
-    { title: 'Retroalimentación', icon: MessageSquareText, to: '/retroalimentacion' },
+    ...(rol && canAccessStaffViews(rol)
+      ? [{ title: 'Home', icon: Home, to: '/inicio' } satisfies SidebarItem]
+      : []),
+    ...(rol && canAccessTicketForm(rol)
+      ? [{ title: 'Nuevo ticket', icon: Ticket, to: '/reportar' } satisfies SidebarItem]
+      : []),
+    ...(rol && canAccessMisTickets(rol)
+      ? [{ title: 'Mis tickets', icon: ClipboardList, to: '/mis-tickets' } satisfies SidebarItem]
+      : []),
+    ...(rol && canAccessStaffViews(rol)
+      ? [
+          { title: 'Gestión de Tickets', icon: Ticket, to: '/gestion' } satisfies SidebarItem,
+          {
+            title: 'Retroalimentación',
+            icon: MessageSquareText,
+            to: '/retroalimentacion',
+          } satisfies SidebarItem,
+        ]
+      : []),
+    ...(isAdmin
+      ? [{ title: 'Usuarios', icon: Users, to: '/usuarios' } satisfies SidebarItem]
+      : []),
   ]
 
   const bottomItems: SidebarItem[] = [

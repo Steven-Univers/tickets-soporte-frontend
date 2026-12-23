@@ -4,7 +4,7 @@ import {
   updateStoredAuthTokens,
 } from '@/shared/api'
 
-export const USER_ROLES = ['admin', 'tecnico'] as const
+export const USER_ROLES = ['admin', 'tecnico', 'usuario'] as const
 export type UserRole = (typeof USER_ROLES)[number]
 
 export type AuthUser = {
@@ -27,7 +27,7 @@ export type LoginRequest = {
 }
 
 function isUserRole(value: unknown): value is UserRole {
-  return value === 'admin' || value === 'tecnico'
+  return value === 'admin' || value === 'tecnico' || value === 'usuario'
 }
 
 function isAuthUser(value: unknown): value is AuthUser {

@@ -13,18 +13,30 @@ import {
   updateTicketTipo,
   useEnsureTicketsData,
   useManagedTicket,
+  useMyTicketDetail,
 } from '../ticketsQueries'
 
-export function TicketDetailPage() {
+type TicketDetailPageProps = {
+  ownTickets?: boolean
+}
+
+export function TicketDetailPage({
+  ownTickets = false,
+}: TicketDetailPageProps) {
   const { ticketId } = useParams()
   const navigate = useNavigate()
-  const ticket = useManagedTicket(ticketId)
-  const { loading } = useEnsureTicketsData({ tickets: true })
+  const staffTicket = useManagedTicket(ticketId, !ownTickets)
+  const ownTicketQuery = useMyTicketDetail(ownTickets ? ticketId : undefined)
+  const ticket = ownTickets ? ownTicketQuery.data : staffTicket
+  const staffData = useEnsureTicketsData({ tickets: !ownTickets })
+  const loading = ownTickets ? ownTicketQuery.isLoading : staffData.loading
+  const error = ownTickets ? ownTicketQuery.isError : Boolean(staffData.error)
   const [editingTipo, setEditingTipo] = useState(false)
   const cardRef = useRef<HTMLElement>(null)
+  const listPath = ownTickets ? '/mis-tickets' : '/gestion'
 
   const goBack = () => {
-    void navigate('/gestion')
+    void navigate(listPath)
   }
 
   return (
@@ -39,7 +51,7 @@ export function TicketDetailPage() {
           <>
             <BackButton onClick={goBack} />
             <p className="mt-10 text-center text-sm text-gray-500">
-              No se encontró el ticket.
+              {error ? 'No se pudo cargar el ticket.' : 'No se encontró el ticket.'}
             </p>
           </>
         ) : (
@@ -97,25 +109,27 @@ export function TicketDetailPage() {
                 </>
               ) : null}
 
-              <div className="mt-9 flex items-center justify-center gap-3">
-                <ButtonComponent variant="secondary" onClick={() => setEditingTipo(true)}>
-                  Editar tipo
-                </ButtonComponent>
-                <ButtonComponent
-                  onClick={() => {
-                    void navigate(`/gestion/${ticket.id}/bitacora`)
-                  }}
-                >
-                  Abrir bitácora
-                </ButtonComponent>
-              </div>
+              {ownTickets ? null : (
+                <div className="mt-9 flex items-center justify-center gap-3">
+                  <ButtonComponent variant="secondary" onClick={() => setEditingTipo(true)}>
+                    Editar tipo
+                  </ButtonComponent>
+                  <ButtonComponent
+                    onClick={() => {
+                      void navigate(`/gestion/${ticket.id}/bitacora`)
+                    }}
+                  >
+                    Abrir bitácora
+                  </ButtonComponent>
+                </div>
+              )}
             </section>
           </div>
           </div>
         )}
       </main>
 
-      {ticket && editingTipo ? (
+      {!ownTickets && ticket && editingTipo ? (
         <EditTipoModal
           value={ticket.tipo}
           anchorRef={cardRef}

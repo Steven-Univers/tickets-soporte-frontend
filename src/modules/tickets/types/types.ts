@@ -106,10 +106,23 @@ export type ManagedTicket = {
 
 export type TicketSearchColumn = 'all' | 'nombre'
 
-export type TicketFilterField = 'fecha' | 'tipo' | 'estado'
+export type RetroSearchColumn = 'all' | 'nombre' | 'tecnico'
+
+export type TicketFilterField = 'fecha' | 'tipo' | 'estado' | 'rangoFecha'
+
+export type RetroFilterField = 'tecnico' | 'fecha' | 'rangoFecha'
 
 export type TicketColumnFilters = {
   fecha: string[]
   tipo: string[]
   estado: string[]
+  fechaDesde: string
+  fechaHasta: string
+}
+
+export type RetroColumnFilters = {
+  tecnico: string[]
+  fecha: string[]
+  fechaDesde: string
+  fechaHasta: string
 }

@@ -6,7 +6,10 @@ import {
   TextArea,
   TextField,
 } from '@/shared'
-import { useTicketForm } from '../hooks/useTicketForm'
+import {
+  useTicketForm,
+  type TicketFormIdentity,
+} from '../hooks/useTicketForm'
 import { TICKET_PROBLEMA_TIPOS } from '../types/types'
 import { CORREO_MAX } from '../utils/sanitize'
 import { FormLogo } from './FormLogo'
@@ -14,27 +17,46 @@ import { FormLogo } from './FormLogo'
 const DESCRIPCION_MAX = 2500
 const SIA1_FIELD_MAX = 2500
 
-export function TicketFormCard() {
-  const { values, errors, submitting, setField, onSubmit } = useTicketForm()
+type TicketFormCardProps = {
+  identity?: TicketFormIdentity
+  embedded?: boolean
+}
+
+export function TicketFormCard({
+  identity,
+  embedded = false,
+}: TicketFormCardProps) {
+  const { values, errors, submitting, setField, onSubmit } = useTicketForm(identity)
   const descripcionCount = values.descripcion.length
+  const fromSession = Boolean(identity)
 
   return (
     <section
-      className="w-full rounded-2xl border border-stone-200/80 bg-white/95 px-5 py-7 shadow-[0_18px_50px_rgba(28,25,23,0.08)] backdrop-blur-[2px] sm:px-9 sm:py-9"
+      className={
+        embedded
+          ? 'mx-auto w-full min-w-0 max-w-xl rounded-2xl border border-gray-200 bg-white px-5 py-7 shadow-[0_10px_30px_rgba(28,25,23,0.08)] sm:px-9 sm:py-8'
+          : 'w-full rounded-2xl border border-stone-200/80 bg-white/95 px-5 py-7 shadow-[0_18px_50px_rgba(28,25,23,0.08)] backdrop-blur-[2px] sm:px-9 sm:py-9'
+      }
       aria-labelledby="ticket-title"
     >
-      <header className="mb-3 flex flex-col items-center text-center sm:mb-4">
-        <FormLogo className="mb-1 sm:mb-3" />
-        <h2
-          id="ticket-title"
-          className="text-2xl font-bold tracking-tight text-stone-900 sm:text-[28px]"
-        >
+      {embedded ? (
+        <h2 id="ticket-title" className="sr-only">
           Ticket de Soporte
         </h2>
-        <p className="mt-2 max-w-[32ch] text-sm text-stone-500 sm:max-w-none">
-          Describe el problema para generar tu reporte
-        </p>
-      </header>
+      ) : (
+        <header className="mb-3 flex flex-col items-center text-center sm:mb-4">
+          <FormLogo className="mb-1 sm:mb-3" />
+          <h2
+            id="ticket-title"
+            className="text-2xl font-bold tracking-tight text-stone-900 sm:text-[28px]"
+          >
+            Ticket de Soporte
+          </h2>
+          <p className="mt-2 max-w-[32ch] text-sm text-stone-500 sm:max-w-none">
+            Describe el problema para generar tu reporte
+          </p>
+        </header>
+      )}
 
       <form
         className="flex flex-col gap-2 sm:gap-3"
@@ -43,35 +65,39 @@ export function TicketFormCard() {
         }}
         noValidate
       >
-        <Field label="Nombre" required error={errors.nombre}>
-          <TextField
-            name="nombre"
-            placeholder="Ej. Juan Pérez"
-            value={values.nombre}
-            onChange={(event) => setField('nombre', event.target.value)}
-            inputMode="text"
-            autoComplete="name"
-            title="Solo se permiten letras"
-            error={Boolean(errors.nombre)}
-          />
-        </Field>
+        {fromSession ? null : (
+          <>
+            <Field label="Nombre" required error={errors.nombre}>
+              <TextField
+                name="nombre"
+                placeholder="Ej. Juan Pérez"
+                value={values.nombre}
+                onChange={(event) => setField('nombre', event.target.value)}
+                inputMode="text"
+                autoComplete="name"
+                title="Solo se permiten letras"
+                error={Boolean(errors.nombre)}
+              />
+            </Field>
 
-        <Field label="Correo electrónico" required error={errors.correo}>
-          <TextField
-            name="correo"
-            type="email"
-            inputMode="email"
-            placeholder="ejemplo@correo.com"
-            value={values.correo}
-            maxLength={CORREO_MAX}
-            autoComplete="email"
-            autoCapitalize="none"
-            autoCorrect="off"
-            spellCheck={false}
-            error={Boolean(errors.correo)}
-            onChange={(event) => setField('correo', event.target.value)}
-          />
-        </Field>
+            <Field label="Correo electrónico" required error={errors.correo}>
+              <TextField
+                name="correo"
+                type="email"
+                inputMode="email"
+                placeholder="ejemplo@correo.com"
+                value={values.correo}
+                maxLength={CORREO_MAX}
+                autoComplete="email"
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
+                error={Boolean(errors.correo)}
+                onChange={(event) => setField('correo', event.target.value)}
+              />
+            </Field>
+          </>
+        )}
 
         <Field label="Tipo de problema" required error={errors.tipo}>
           <Dropdown

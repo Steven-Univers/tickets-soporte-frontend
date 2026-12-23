@@ -1,7 +1,9 @@
 import { Suspense } from 'react'
 import { Outlet, useLocation, useMatches, useParams } from 'react-router-dom'
+import { useAuthSession } from '@/modules/auth'
 import {
   useEnsureTicketsData,
+  useManagedMyTicket,
   useManagedTicket,
 } from '@/modules/tickets'
 import { Skeleton } from '@/shared'
@@ -21,8 +23,14 @@ export function AppShell() {
   const matches = useMatches()
   const location = useLocation()
   const { ticketId } = useParams()
-  useEnsureTicketsData({ tickets: Boolean(ticketId) })
-  const ticket = useManagedTicket(ticketId)
+  const { session } = useAuthSession()
+  const ownTicketsView = location.pathname.startsWith('/mis-tickets')
+  useEnsureTicketsData({
+    tickets: Boolean(ticketId) && !ownTicketsView,
+  })
+  const staffTicket = useManagedTicket(ticketId, Boolean(ticketId) && !ownTicketsView)
+  const ownTicket = useManagedMyTicket(ownTicketsView ? ticketId : undefined)
+  const ticket = ownTicketsView ? ownTicket : staffTicket
 
   return (
     <div className="flex h-dvh w-full overflow-hidden bg-white">
@@ -32,6 +40,7 @@ export function AppShell() {
           title={shellTitle(matches, ticket?.nombre, {
             editingBitacora: cameFromBitacoraReview(location.state),
           })}
+          userName={session?.usuario.nombreCompleto}
         />
         <Suspense
           fallback={

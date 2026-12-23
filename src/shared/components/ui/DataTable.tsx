@@ -11,11 +11,11 @@ import {
 } from '@tanstack/react-table'
 import { useVirtualizer } from '@tanstack/react-virtual'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
-import { Skeleton } from '@/shared'
-import { defaultPageSizeMode, type PageSizeOption } from '../utils/pageSize'
+import { defaultPageSizeMode, type PageSizeOption } from './pageSize'
 import { PageSizeDropdown } from './PageSizeDropdown'
+import { Skeleton } from './Skeleton'
 
-type TicketsDataTableProps<TData> = {
+type DataTableProps<TData> = {
   data: TData[]
   // Cada columna tipa su propio valor (texto, estado o acciones).
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- unión de accessors
@@ -28,13 +28,13 @@ type TicketsDataTableProps<TData> = {
 const ROW_HEIGHT = 57
 const SKELETON_ROWS = 8
 
-export function TicketsDataTable<TData>({
+export function DataTable<TData>({
   data,
   columns,
   columnVisibility: columnVisibilityProp,
   onColumnVisibilityChange,
   isLoading = false,
-}: TicketsDataTableProps<TData>) {
+}: DataTableProps<TData>) {
   const [columnVisibilityState, setColumnVisibilityState] = useState<VisibilityState>({})
   const columnVisibility = columnVisibilityProp ?? columnVisibilityState
   const setColumnVisibility = onColumnVisibilityChange ?? setColumnVisibilityState

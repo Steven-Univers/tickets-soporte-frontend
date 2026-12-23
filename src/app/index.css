@@ -28,13 +28,15 @@
   }
 }
 
-/* Toast de error: popup blanco arriba a la derecha, con barra de tiempo roja. */
-body.swal2-toast-shown .swal2-container.swal2-top-end:has(.swal-error-toast) {
+/* Toast: popup blanco arriba a la derecha. Error en rojo, éxito en verde. */
+body.swal2-toast-shown .swal2-container.swal2-top-end:has(.swal-error-toast),
+body.swal2-toast-shown .swal2-container.swal2-top-end:has(.swal-success-toast) {
   width: min(440px, 100%);
   padding: 1rem 1.25rem;
 }
 
-.swal-error-toast.swal2-popup.swal2-toast {
+.swal-error-toast.swal2-popup.swal2-toast,
+.swal-success-toast.swal2-popup.swal2-toast {
   width: 100% !important;
   min-height: 64px;
   padding: 14px 18px 16px;
@@ -60,7 +62,23 @@ body.swal2-toast-shown .swal2-container.swal2-top-end:has(.swal-error-toast) {
   background-color: #f87171;
 }
 
-.swal-error-toast-title.swal2-title {
+.swal-success-toast.swal2-toast .swal2-icon.swal2-success {
+  width: 2em;
+  min-width: 2em;
+  height: 2em;
+  margin: 0 12px 0 0;
+  border-width: 2px;
+  border-color: #4ade80;
+  color: #4ade80;
+}
+
+.swal-success-toast.swal2-toast .swal2-success-line-tip,
+.swal-success-toast.swal2-toast .swal2-success-line-long {
+  background-color: #4ade80;
+}
+
+.swal-error-toast-title.swal2-title,
+.swal-success-toast-title.swal2-title {
   margin: 0;
   padding: 0;
   color: #44403c;
@@ -70,7 +88,8 @@ body.swal2-toast-shown .swal2-container.swal2-top-end:has(.swal-error-toast) {
   text-align: left;
 }
 
-.swal-error-toast-text.swal2-html-container {
+.swal-error-toast-text.swal2-html-container,
+.swal-success-toast-text.swal2-html-container {
   margin: 4px 0 0;
   padding: 0;
   color: #78716c;
@@ -80,7 +99,8 @@ body.swal2-toast-shown .swal2-container.swal2-top-end:has(.swal-error-toast) {
   text-align: left;
 }
 
-.swal-error-toast .swal2-timer-progress-bar-container {
+.swal-error-toast .swal2-timer-progress-bar-container,
+.swal-success-toast .swal2-timer-progress-bar-container {
   height: 4px;
   overflow: hidden;
   border-radius: 0 0 14px 14px;
@@ -90,4 +110,9 @@ body.swal2-toast-shown .swal2-container.swal2-top-end:has(.swal-error-toast) {
 .swal-error-toast-progress.swal2-timer-progress-bar {
   height: 4px;
   background: #ef4444;
+}
+
+.swal-success-toast-progress.swal2-timer-progress-bar {
+  height: 4px;
+  background: #22c55e;
 }

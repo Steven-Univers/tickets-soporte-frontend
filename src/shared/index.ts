@@ -4,12 +4,15 @@ export {
   BrandMark,
   Button,
   ButtonComponent,
+  DataTable,
+  TableToolbar,
   Field,
   Dropdown,
   FileDropzone,
   RowActionButton,
   RowActions,
   showErrorToast,
+  showSuccessToast,
   Skeleton,
   TextArea,
   TextField,
@@ -34,4 +37,9 @@ export {
 } from './api'
 export { TICKET_PROBLEMA_TIPOS } from './constants/ticketProblemaTipos'
 export type { TicketProblemaTipo } from './constants/ticketProblemaTipos'
-export type { ButtonVariant, RowActionIntent } from './components/ui'
+export type {
+  ButtonVariant,
+  RowActionIntent,
+  ToolbarFilterField,
+  ToolbarOptionTone,
+} from './components/ui'

@@ -1,2 +1,6 @@
 export type { ManagedTicket, TicketStatus } from './types/types'
-export { useEnsureTicketsData, useManagedTicket } from './ticketsQueries'
+export {
+  useEnsureTicketsData,
+  useManagedMyTicket,
+  useManagedTicket,
+} from './ticketsQueries'
