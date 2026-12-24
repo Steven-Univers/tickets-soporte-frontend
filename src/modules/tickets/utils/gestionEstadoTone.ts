@@ -10,11 +10,11 @@ export type GestionEstadoTone = {
 
 export const GESTION_ESTADO_TONE: Record<GestionEstado, GestionEstadoTone> = {
   Abierto: {
-    badge: 'border-sky-200 bg-sky-50 text-sky-800',
-    icon: 'text-sky-600',
-    chip: 'border-sky-200 bg-sky-50 text-sky-800 hover:border-sky-400 hover:bg-sky-100 hover:text-sky-900',
-    option: 'border-sky-200 bg-white text-sky-800 hover:border-sky-400 hover:bg-sky-50',
-    optionSelected: 'border-sky-600 bg-sky-600 text-white',
+    badge: 'border-violet-200 bg-violet-50 text-violet-800',
+    icon: 'text-violet-600',
+    chip: 'border-violet-200 bg-violet-50 text-violet-800 hover:border-violet-400 hover:bg-violet-100 hover:text-violet-900',
+    option: 'border-violet-200 bg-white text-violet-800 hover:border-violet-400 hover:bg-violet-50',
+    optionSelected: 'border-violet-600 bg-violet-600 text-white',
   },
   Pendiente: {
     badge: 'border-amber-200 bg-amber-50 text-amber-800',

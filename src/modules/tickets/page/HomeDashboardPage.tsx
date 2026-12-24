@@ -248,9 +248,9 @@ export function HomeDashboardPage() {
             value={stats.abiertos}
             hint="Con estado Abierto"
             icon={Ticket}
-            bubble="bg-amber-50"
-            iconClass="text-amber-600"
-            hintClass="text-amber-600"
+            bubble="bg-violet-50"
+            iconClass="text-violet-600"
+            hintClass="text-violet-600"
           />
           <MetricCard
             label="Tickets resueltos"

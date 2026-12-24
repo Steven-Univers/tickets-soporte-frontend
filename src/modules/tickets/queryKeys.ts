@@ -19,6 +19,11 @@ export const ticketQueryKeys = {
     ] as const,
 }
 
+export const notificationQueryKeys = {
+  all: ['notificaciones'] as const,
+  list: (userId: number) => [...notificationQueryKeys.all, userId] as const,
+}
+
 export const retroQueryKeys = {
   all: ['retroalimentaciones'] as const,
   list: () => [...retroQueryKeys.all, 'list'] as const,

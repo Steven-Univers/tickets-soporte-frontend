@@ -116,3 +116,21 @@ body.swal2-toast-shown .swal2-container.swal2-top-end:has(.swal-success-toast) {
   height: 4px;
   background: #22c55e;
 }
+
+.notifications-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: #9ca3af transparent;
+}
+
+.notifications-scroll::-webkit-scrollbar {
+  width: 8px;
+}
+
+.notifications-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.notifications-scroll::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: #9ca3af;
+}

@@ -9,6 +9,7 @@ import { displayOrNa } from '../utils/displayOrNa'
 import { EditTipoModal } from '../components/EditTipoModal'
 import { DetailPageSkeleton } from '../components/DetailPageSkeleton'
 import { TicketGallery } from '../components/TicketGallery'
+import { StatusBadge } from '../components/StatusBadge'
 import {
   updateTicketTipo,
   useEnsureTicketsData,
@@ -18,10 +19,12 @@ import {
 
 type TicketDetailPageProps = {
   ownTickets?: boolean
+  showUsuarioMeta?: boolean
 }
 
 export function TicketDetailPage({
   ownTickets = false,
+  showUsuarioMeta = false,
 }: TicketDetailPageProps) {
   const { ticketId } = useParams()
   const navigate = useNavigate()
@@ -72,6 +75,24 @@ export function TicketDetailPage({
                 <p className="text-base font-semibold text-neutral-900">Fecha</p>
                 <p className="mt-1 text-base text-neutral-500">{ticket.fecha}</p>
               </div>
+              {showUsuarioMeta ? (
+                <>
+                  <div>
+                    <p className="text-base font-semibold text-neutral-900">Estatus</p>
+                    <div className="mt-1">
+                      <StatusBadge status={ticket.estado} />
+                    </div>
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-base font-semibold text-neutral-900">
+                      Técnico asignado
+                    </p>
+                    <p className="mt-1 max-w-52 truncate text-base text-neutral-500">
+                      {displayOrNa(ticket.tecnicoAsignado)}
+                    </p>
+                  </div>
+                </>
+              ) : null}
             </div>
 
             <section
